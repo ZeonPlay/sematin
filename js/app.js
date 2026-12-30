@@ -64,6 +64,7 @@ async function aman(f) { try { return await f(); } catch (e) { console.error(e);
 let panggung = null, gagalPanggung = false, giliran = 0, jamSusun;
 const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
+    await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
         const { Panggung } = await import("./panggung.js");
         panggung = new Panggung($("#kanvas")); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;

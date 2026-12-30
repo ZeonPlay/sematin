@@ -43,7 +43,7 @@ function bentuk(kubus, pivot, tw, th) {
 }
 
 /** Kain manekin: linen dengan jahitan di tepinya. */
-function kain(w, h, kepala) {
+function kain(w, h, kepala, depan) {
     const c = document.createElement("canvas"), s = 16;
     c.width = w * s; c.height = h * s;
     const x = c.getContext("2d");
@@ -53,9 +53,26 @@ function kain(w, h, kepala) {
     for (let i = 0; i < c.height; i += 4) x.fillRect(0, i, c.width, 1);
     x.strokeStyle = "#b08a5e"; x.lineWidth = 2.5; x.setLineDash([9, 7]);
     x.strokeRect(8, 8, c.width - 16, c.height - 16);
-    if (kepala) { x.beginPath(); x.moveTo(c.width / 2, 8); x.lineTo(c.width / 2, c.height - 8); x.stroke(); }
+    if (kepala && !depan) { x.beginPath(); x.moveTo(c.width / 2, 8); x.lineTo(c.width / 2, c.height - 8); x.stroke(); }
+    // kancing hanya ada di sisi depan: dua mata di kepala, sebaris di dada
+    x.setLineDash([]);
+    const kancing = (a, b, r) => { x.fillStyle = "#4a2a18"; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.fillStyle = "#ead9bf"; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { x.beginPath(); x.arc(a + i * r * 0.32, b + j * r * 0.32, r * 0.15, 0, 7); x.fill(); } };
+    if (depan && kepala) {
+        for (const a of [0.28, 0.72]) kancing(c.width * a, c.height * 0.52, 13);
+        x.strokeStyle = "#a6321f"; x.lineWidth = 4; x.setLineDash([8, 6]); x.beginPath(); x.moveTo(c.width * 0.36, c.height * 0.76); x.quadraticCurveTo(c.width / 2, c.height * 0.86, c.width * 0.64, c.height * 0.76); x.stroke();
+    } else if (depan) for (const b of [0.2, 0.4, 0.6, 0.8]) kancing(c.width / 2, c.height * b, 7);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     return t;
+}
+
+/** Sisi alas kayu yang bertulisan arah. */
+function papanNama(teks, w, h) {
+    const c = document.createElement("canvas"), s = 32, x = c.getContext("2d");
+    c.width = w * s; c.height = h * s;
+    x.fillStyle = "#935a32"; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = "#fcf1df"; x.font = `600 ${h * s * 0.62}px Bricolage, Figtree, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(teks, c.width / 2, c.height * 0.54);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+    return new T.MeshStandardMaterial({ map: t, roughness: 0.7 });
 }
 
 export class Panggung {
@@ -74,7 +91,7 @@ export class Panggung {
         const dinding = new T.MeshStandardMaterial({ color: "#c08a42", roughness: 1 });
         const lantai = new T.Mesh(new T.CircleGeometry(400, 48), dinding); lantai.rotation.x = -Math.PI / 2; lantai.position.y = -5; lantai.receiveShadow = true;
         const kayu = new T.MeshStandardMaterial({ color: "#7d4a28", roughness: 0.75 }), papan = new T.MeshStandardMaterial({ color: "#935a32", roughness: 0.7 });
-        for (const [w, h, y, m] of [[22, 2.6, -3.7, kayu], [19, 2.4, -1.2, papan]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, w * 0.8), m); b.position.y = y; b.castShadow = b.receiveShadow = true; this.layar.add(b); }
+        for (const [w, h, y, m] of [[22, 2.6, -3.7, kayu], [19, 2.4, -1.2, [papan, papan, papan, papan, papanNama("Belakang", 19, 2.4), papanNama("Depan", 19, 2.4)]]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, w * 0.8), m); b.position.y = y; b.castShadow = b.receiveShadow = true; this.layar.add(b); }
         this.layar.add(lantai);
         this.layar.fog = new T.Fog("#d79a45", 150, 330);
         this.badan = new T.Group(); this.layar.add(this.badan);
@@ -126,7 +143,7 @@ export class Panggung {
         for (const m of this.kulit ?? []) { m.removeFromParent(); m.geometry.dispose(); [m.material].flat().forEach((x) => { x.map?.dispose(); x.dispose(); }); }
         this.kulit = KOTAK.map(([n, o, s]) => {
             const g = new T.BoxGeometry(...s), p = BADAN[n].pivot;
-            const m = new T.Mesh(g, [[s[2], s[1]], [s[2], s[1]], [s[0], s[2]], [s[0], s[2]], [s[0], s[1]], [s[0], s[1]]].map(([w, h]) => new T.MeshStandardMaterial({ map: kain(w, h, n === "head"), roughness: 0.95 })));
+            const m = new T.Mesh(g, [[s[2], s[1]], [s[2], s[1]], [s[0], s[2]], [s[0], s[2]], [s[0], s[1]], [s[0], s[1]]].map(([w, h], i) => new T.MeshStandardMaterial({ map: kain(w, h, n === "head", i === 5 && (n === "head" || n === "body")), roughness: 0.95 })));
             m.position.set(-(o[0] + s[0] / 2) + p[0], o[1] + s[1] / 2 - p[1], o[2] + s[2] / 2 - p[2]); m.castShadow = m.receiveShadow = true;
             this.tulang[n].add(m); return m;
         });
