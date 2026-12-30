@@ -1,8 +1,8 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js";
-import { Galat, bacaJson } from "./inti/json.js";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js";
-import { adalahPng, bacaPng } from "./inti/png.js";
+import { Addon, periksa } from "./inti/addon.js?v=428b5b30";
+import { Galat, bacaJson } from "./inti/json.js?v=428b5b30";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=428b5b30";
+import { adalahPng, bacaPng } from "./inti/png.js?v=428b5b30";
 
 /** @type {Addon|null} */
 let addon = null;

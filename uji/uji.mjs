@@ -1,12 +1,12 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js";
-import { bacaPng, kepalaPng, tulisPng } from "../js/inti/png.js";
-import { bacaJson, jadiId } from "../js/inti/json.js";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js";
-import { molang, nilai } from "../js/inti/molang.js";
+import { Addon, periksa } from "../js/inti/addon.js?v=428b5b30";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=428b5b30";
+import { bacaPng, kepalaPng, tulisPng } from "../js/inti/png.js?v=428b5b30";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=428b5b30";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=428b5b30";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=428b5b30";
+import { molang, nilai } from "../js/inti/molang.js?v=428b5b30";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -171,7 +171,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=428b5b30"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);

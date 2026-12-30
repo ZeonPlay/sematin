@@ -24,6 +24,7 @@ Tidak ada proses build. Jalankan server statis apa saja di folder ini, misalnya 
 
 ```sh
 node uji/uji.mjs            # uji mesin, butuh Node 22 ke atas
+node uji/versi.mjs          # nomor versi file, jalankan sebelum commit
 node uji/buat_berkas.mjs    # buat ulang contoh dan template
 ```
 
