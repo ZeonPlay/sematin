@@ -1,6 +1,6 @@
 // PNG baca dan tulis. Canvas tidak dipakai karena merusak warna piksel yang alphanya kecil.
-import { crc32, alirkan } from "./zip.js?v=36de3cb6";
-import { Galat } from "./json.js?v=36de3cb6";
+import { crc32, alirkan } from "./zip.js?v=400d82fc";
+import { Galat } from "./json.js?v=400d82fc";
 
 const TANDA = [137, 80, 78, 71, 13, 10, 26, 10];
 export const adalahPng = (b) => TANDA.every((x, i) => b[i] === x);
@@ -79,4 +79,14 @@ export async function tulisPng(w, h, px) {
         o += 12 + isi.length;
     }
     return out;
+}
+
+/**
+ * Di addon, pixel ber-alpha sangat rendah berarti menyala, bukan tembus pandang.
+ * @param {Uint8Array} px @returns {boolean} apakah texture ini memakai tanda itu
+ */
+export function bertandaNyala(px) {
+    let rendah = 0, sebagian = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 0 && px[i] < 255) { sebagian++; if (px[i] <= 26) rendah++; }
+    return rendah > 0 && rendah >= sebagian * 0.8;
 }

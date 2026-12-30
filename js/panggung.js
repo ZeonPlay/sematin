@@ -1,8 +1,8 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=36de3cb6";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=36de3cb6";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=36de3cb6";
-import { nilai } from "./inti/molang.js?v=36de3cb6";
+import * as T from "../pustaka/three.min.js?v=400d82fc";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=400d82fc";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=400d82fc";
+import { nilai } from "./inti/molang.js?v=400d82fc";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -165,18 +165,26 @@ export class Panggung {
             });
         });
     }
+    /** @param {ImageBitmap|{w:number,h:number,px:Uint8Array}} g px dipakai apa adanya, supaya warna pixel ber-alpha rendah tidak rusak */
     #tekstur(g) {
-        const t = new T.Texture(g); t.flipY = false; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
+        const t = new T.Texture(g.px ? { data: g.px, width: g.w, height: g.h } : g); if (g.px) t.isDataTexture = true; t.flipY = false; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true;
         return t;
     }
 
-    /** @param {any} h hasil susun() @param {ImageBitmap|null} gambar @param {string} bahan */
-    pasang(h, gambar, bahan) {
+    /** @param {any} h hasil susun() @param {{w:number,h:number,px:Uint8Array}|null} gambar @param {string} bahan @param {boolean} bertanda hanya pixel ber-alpha rendah yang menyala */
+    pasang(h, gambar, bahan, bertanda) {
         this.lepas();
         if (!h) return;
         const g = h.geo["minecraft:geometry"][0], { texture_width: tw, texture_height: th } = g.description;
-        const dasar = { map: gambar ? this.#tekstur(gambar) : null, color: gambar ? "#fff" : "#c9a37a", side: T.DoubleSide, alphaTest: bahan === "bening" ? 0.01 : 0.5, transparent: bahan === "bening" };
-        const mat = bahan === "nyala" ? new T.MeshBasicMaterial(dasar) : new T.MeshStandardMaterial({ ...dasar, roughness: 0.9 });
+        const dasar = { map: gambar ? this.#tekstur(gambar) : null, side: T.DoubleSide, alphaTest: bahan === "biasa" ? 0.5 : 0.01, transparent: bahan === "bening" };
+        // tanpa texture: bentuknya saja, tipis, supaya tidak dikira hasil akhirnya
+        if (!gambar) Object.assign(dasar, { color: "#fff6e6", alphaTest: 0, transparent: true, opacity: 0.3, depthWrite: false });
+        const mat = new T.MeshStandardMaterial({ ...dasar, roughness: 0.9 });
+        if (bahan === "nyala" && gambar) {
+            mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
+                float nyala = ${bertanda ? "1.0 - diffuseColor.a" : "1.0"}; totalEmissiveRadiance += diffuseColor.rgb * nyala; diffuseColor.rgb *= 1.0 - nyala; diffuseColor.a = 1.0;`); };
+            mat.customProgramCacheKey = () => `nyala${Number(Boolean(bertanda))}`;
+        }
         const peta = {}, akar = [];
         for (const b of g.bones) {
             if (BADAN[b.name]) continue;
@@ -184,7 +192,7 @@ export class Panggung {
             w.rotation.order = "ZYX"; w.position.set(-(b.pivot[0] - a[0]), b.pivot[1] - a[1], b.pivot[2] - a[2]);
             w.userData = { awal: w.position.clone(), putar: b.rotation ?? [0, 0, 0] };
             if (BADAN[b.parent]) { this.tulang[b.parent].add(w); akar.push(w); } else peta[b.parent].add(w);
-            if (b.cubes?.length) { const m = new T.Mesh(bentuk(b.cubes, b.pivot, tw, th), mat); m.castShadow = m.receiveShadow = true; w.add(m); }
+            if (b.cubes?.length) { const m = new T.Mesh(bentuk(b.cubes, b.pivot, tw, th), mat); m.castShadow = m.receiveShadow = Boolean(gambar); w.add(m); }
             peta[b.name] = w;
         }
         this.item = { h, peta, akar, mat, id: g.description.identifier.split(".").pop() };
@@ -246,6 +254,7 @@ export class Panggung {
         this.#gerak(this.kurangi.matches && this.keadaan === "diam" ? 0 : d);
         const luas = this.keadaan === "udara" ? 1.22 : ["terbang", "renang", "tidur"].includes(this.keadaan) ? 1.12 : 1; this.mundur += (luas - this.mundur) * (1 - Math.exp(-d * 8));
         const { x, y, jauh } = this.sudut, j = jauh * this.mundur * Math.max(1, 0.8 / this.kamera.aspect), atas = this.pusat.y + this.naik * 0.5;
+        if (this.layar.fog) { this.layar.fog.near = j + 45; this.layar.fog.far = j + 225; }
         this.kamera.position.set(this.pusat.x - Math.sin(x) * Math.cos(y) * j, atas + Math.sin(y) * j, this.pusat.z - Math.cos(x) * Math.cos(y) * j);
         this.kamera.lookAt(this.pusat.x, atas, this.pusat.z); this.r.render(this.layar, this.kamera);
     }
@@ -275,7 +284,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=36de3cb6");
+        const { tulisPng } = await import("./inti/png.js?v=400d82fc");
         return tulisPng(64, 64, out);
     }
 }

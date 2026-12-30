@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=36de3cb6";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=36de3cb6";
+import { Galat, bulat, jadiId } from "./json.js?v=400d82fc";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=400d82fc";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -257,13 +257,49 @@ function ubahSaluran(v, f, info) {
 }
 const kali = (s) => (v) => typeof v === "number" ? bulat(v * s) : s === 1 ? v : `(${v}) * ${bulat(s)}`;
 
-/** Tebakan kapan sebuah animasi diputar, dari namanya. */
-export function tebakKapan(nama, jumlah) {
-    const s = nama.toLowerCase().split(".").pop() + " " + nama.toLowerCase();
-    const aturan = [["kena", /hurt|sakit|kena|damage/], ["pukul", /attack|serang|pukul|swing|hit/], ["terbang", /glide|elytra|fly|terbang/], ["renang", /swim|renang/], ["tidur", /sleep|tidur/], ["naik", /ride|riding|naik/],
-        ["udara", /jump|lompat|fall|jatuh/], ["jongkok", /sneak|crouch|jongkok/], ["lari", /run|sprint|lari/], ["jalan", /walk|jalan|move/], ["diam", /idle|diam|stand/]];
-    const h = aturan.find(([, r]) => r.test(s.split(" ")[0]))?.[0];
-    return jumlah === 1 && (!h || h === "diam") ? "selalu" : h ?? "selalu";
+const POLA = [["kena", /hurt|sakit|kena|damage/], ["pukul", /attack|serang|pukul|swing|hit|tebas|slash/], ["terbang", /glide|elytra|fly|terbang/], ["renang", /swim|renang/], ["tidur", /sleep|tidur/], ["naik", /ride|riding|naik/],
+    ["udara", /jump|lompat|fall|jatuh/], ["jongkok", /sneak|crouch|jongkok/], ["lari", /run|sprint|lari/], ["jalan", /walk|jalan|move/], ["diam", /idle|diam|stand/]];
+
+/**
+ * Tebakan kapan tiap animasi diputar, dari namanya. Animasi yang main bersamaan dijumlahkan game,
+ * jadi dua animasi pada tulang yang sama tidak pernah ditebak main berbarengan: yang kalah cocok ditandai "tidak".
+ * @param {{nama:string,isi:any}[]} anim @returns {Record<string,string>}
+ */
+export function tebakKapan(anim) {
+    const daftar = anim.map(({ nama, isi }, urut) => {
+        const s = nama.toLowerCase().split(".").pop(), pola = POLA.find(([, r]) => r.test(s)), kata = pola && s.match(pola[1])[0];
+        // nama yang persis paling diutamakan, lalu yang diawali katanya, lalu yang paling pendek
+        return { nama, urut, s, k: pola?.[0], nilai: pola ? (s === kata ? 100 : s.startsWith(kata) ? 50 : 0) - s.length : 0, ulang: Boolean(isi?.loop), tulang: Object.keys(isi?.bones ?? {}).map((x) => x.toLowerCase()) };
+    });
+    if (daftar.length === 1) return { [daftar[0].nama]: !daftar[0].k || daftar[0].k === "diam" ? "selalu" : daftar[0].k };
+    const hasil = {}, semua = new Set(), isi = (daftar, tujuan) => {
+        const kena = new Set(semua.size && tujuan === "selalu" ? semua : []);
+        let ada = false;
+        for (const a of daftar) {
+            const boleh = a.tulang.length > 0 && !a.tulang.some((x) => kena.has(x));
+            hasil[a.nama] = boleh ? tujuan : "tidak";
+            if (boleh) { ada = true; for (const x of a.tulang) { kena.add(x); semua.add(x); } }
+        }
+        return ada;
+    };
+    for (const [k] of POLA) isi(daftar.filter((a) => a.k === k).sort((a, b) => b.nilai - a.nilai || a.urut - b.urut), k);
+    const asing = daftar.filter((a) => !a.k), ulang = asing.filter((a) => a.ulang);
+    for (const a of asing) hasil[a.nama] = "tidak";
+    if (!isi(ulang, "selalu") && !semua.size && asing.length) hasil[asing[0].nama] = "selalu";
+    return Object.fromEntries(anim.map((a) => [a.nama, hasil[a.nama]]));
+}
+
+const batang = (n) => jadiId(n.replace(/\.(geo|geometry|animation|anim|animations|model)?\.?(json|png|jpe?g|webp|bbmodel)$/i, "").replace(/(_|-|\s)(tex|texture|geo|anim|animation)$/i, ""));
+export const mirip = (a, b) => { const x = batang(a), y = batang(b); return x === y ? 3 : x && y && (x.startsWith(`${y}_`) || y.startsWith(`${x}_`)) ? 2 : 0; };
+export { batang };
+const BUKAN_TEXTURE = /(^|\/)(ikon|icons?|ui|gui|particles?|items?|blocks?)\//i;
+/** Nilai kecocokan sebuah texture untuk sebuah model. 0 berarti jangan dipasangkan.
+ * @param {string} berkas nama file model @param {{tw:number,th:number}} geo @param {{nama:string,jalur?:string,w:number,h:number}} t */
+export function cocokTekstur(berkas, geo, t) {
+    const m = mirip(berkas, t.nama); if (!m) return 0;
+    const pas = !geo.tw || !geo.th || t.w * geo.th === t.h * geo.tw;
+    if (m < 3 && !pas) return 0;
+    return Math.max(0, m * 10 + (pas ? 3 : 0) + (t.w === geo.tw && t.h === geo.th ? 4 : 0) - (BUKAN_TEXTURE.test(t.jalur ?? "") ? 25 : 0));
 }
 
 // ---------- susun ----------

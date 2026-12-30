@@ -1,8 +1,8 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=36de3cb6";
-import { Galat, bacaJson } from "./inti/json.js?v=36de3cb6";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=36de3cb6";
-import { adalahPng, bacaPng } from "./inti/png.js?v=36de3cb6";
+import { Addon, periksa } from "./inti/addon.js?v=400d82fc";
+import { Galat, bacaJson } from "./inti/json.js?v=400d82fc";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=400d82fc";
+import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=400d82fc";
 
 /** @type {Addon|null} */
 let addon = null;
@@ -13,7 +13,7 @@ const ingat = (apa) => { const a = butuh(); mundur.push({ potret: a.potret(), en
 const keadaan = () => ({ ...addon.ringkas(), mundur: mundur.at(-1)?.apa ?? "" });
 
 /** Pastikan gambar menjadi PNG 8 bit biasa. */
-async function gambar(blob, nama) {
+async function gambar(blob, nama, jalur = nama) {
     let b = new Uint8Array(await blob.arrayBuffer()), g = null, awas = "";
     if (adalahPng(b)) g = await bacaPng(b);
     if (!g) {
@@ -27,7 +27,7 @@ async function gambar(blob, nama) {
     let bening = 0, isi = 0;
     for (let i = 3; i < g.px.length; i += 4) { if (g.px[i]) isi++; if (g.px[i] > 0 && g.px[i] < 255) bening++; }
     if (!isi) awas = "Texture ini kosong, seluruhnya tembus pandang";
-    return { nama, png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
+    return { nama, jalur, nyala: bertandaNyala(g.px), png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
 }
 
 const aksi = {
@@ -47,7 +47,7 @@ const aksi = {
             lapor(`Membaca ${f.nama.split("/").pop()}`, n++, file.length);
             const nama = f.nama.split("/").pop();
             try {
-                if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(nama)) { h.tekstur.push(await gambar(f.blob, nama)); continue; }
+                if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(nama)) { h.tekstur.push(await gambar(f.blob, nama, f.nama)); continue; }
                 if (/\.tga$/i.test(nama)) throw new Galat(`${nama} memakai format TGA`, "Simpan texturenya sebagai PNG.");
                 if (/\.(rar|7z)$/i.test(nama)) throw new Galat(`${nama} tidak bisa dibuka di sini`, "Ekstrak dulu, lalu masukkan foldernya.");
                 if (!/\.(json|bbmodel)$/i.test(nama)) { h.lewat.push({ nama, sebab: "bukan file model, texture, atau animasi" }); continue; }

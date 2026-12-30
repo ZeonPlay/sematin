@@ -1,9 +1,9 @@
 // Membuka addon, mendaftarkan barang di semua tempat yang diperlukan, dan menulisnya kembali.
-import { Galat, bacaJson, jadiId } from "./json.js?v=36de3cb6";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "./zip.js?v=36de3cb6";
-import { bacaPng, kepalaPng, tulisPng } from "./png.js?v=36de3cb6";
-import { susun } from "./model.js?v=36de3cb6";
-import { BADAN, NS } from "./tetapan.js?v=36de3cb6";
+import { Galat, bacaJson, jadiId } from "./json.js?v=400d82fc";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "./zip.js?v=400d82fc";
+import { bacaPng, bertandaNyala, kepalaPng, tulisPng } from "./png.js?v=400d82fc";
+import { susun } from "./model.js?v=400d82fc";
+import { BADAN, NS } from "./tetapan.js?v=400d82fc";
 
 const LAYAR = "!query.is_in_ui && !(variable.is_paperdoll ?? 0.0)";
 const pakai = (slot, n) => `query.property('${NS}:${slot}') == ${n}`;
@@ -189,7 +189,7 @@ export class Addon {
         let tekstur = b.tekstur;
         if (b.bahan === "nyala") {
             const g = await bacaPng(tekstur);
-            if (g) { for (let i = 3; i < g.px.length; i += 4) if (g.px[i]) g.px[i] = 10; tekstur = await tulisPng(g.w, g.h, g.px); }
+            if (g && !bertandaNyala(g.px)) { for (let i = 3; i < g.px.length; i += 4) if (g.px[i]) g.px[i] = 10; tekstur = await tulisPng(g.w, g.h, g.px); }
         }
         kepalaPng(tekstur); kepalaPng(b.ikon);
         const nilai = { biasa: "entity_alphatest", nyala: "entity_emissive_alpha", bening: "entity_alphablend" }[b.bahan] ?? "entity_alphatest";

@@ -1,8 +1,9 @@
 // Tampilan. Semua pekerjaan berat dititipkan ke pekerja.js, manekin dimuat belakangan.
-import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=36de3cb6";
-import { jadiId } from "./inti/json.js?v=36de3cb6";
-import { tebakKapan } from "./inti/model.js?v=36de3cb6";
-import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=36de3cb6";
+import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=400d82fc";
+import { jadiId } from "./inti/json.js?v=400d82fc";
+import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=400d82fc";
+import { bacaPng } from "./inti/png.js?v=400d82fc";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=400d82fc";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -15,7 +16,7 @@ function el(t, p = {}, ...isi) {
     e.append(...isi.flat(3).filter((x) => x !== null && x !== undefined && x !== false && x !== ""));
     return e;
 }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", `ikon.svg?v=36de3cb6#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", `ikon.svg?v=400d82fc#${n}`); s.append(u); return s; }
 const tombol = (teks, onclick, kelas = "", ikon) => el("button", { type: "button", className: `tombol ${kelas}`, onclick }, ikon && ik(ikon), teks);
 const ribu = (n) => Number(n).toLocaleString("id-ID");
 const versiTeks = (v) => Array.isArray(v) ? v.join(".") : String(v);
@@ -31,7 +32,7 @@ const kini = () => S.barang[S.aktif];
 let nomor = 0, pekerja;
 const tunggu = new Map();
 function nyalakan() {
-    pekerja = new Worker(new URL("./pekerja.js?v=36de3cb6", import.meta.url), { type: "module" });
+    pekerja = new Worker(new URL("./pekerja.js?v=400d82fc", import.meta.url), { type: "module" });
     pekerja.onmessage = ({ data: d }) => {
         const t = tunggu.get(d.n); if (!t) return;
         if (d.lapor) return proses(...d.lapor);
@@ -66,7 +67,7 @@ const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
     await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
-        const { Panggung } = await import("./panggung.js?v=36de3cb6");
+        const { Panggung } = await import("./panggung.js?v=400d82fc");
         panggung = new Panggung($("#kanvas")); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;
     } catch (e) { console.error(e); gagalPanggung = true; $("#siap").textContent = "Manekin 3D tidak bisa tampil di browser ini. Pemasangan tetap bisa dilanjutkan."; }
 })();
@@ -75,11 +76,14 @@ function perbarui(segera) { clearTimeout(jamSusun); return new Promise((r) => { 
 async function susunUlang() {
     const b = kini(), g = ++giliran;
     await gambarSiap;
-    if (!b) return panggung?.pasang(null);
+    if (!b) { $("#tanpa").hidden = true; return panggung?.pasang(null); }
     let h; try { h = await kerja("susun", { geo: b.geo[b.pilihGeo], anim: b.anim, opsi: opsi(b) }); } catch (e) { b.galat = e.message; kabar(e.message, e.saran); return; }
     if (g !== giliran || b !== kini()) return;
     b.susunan = h; b.galat = "";
-    try { panggung?.pasang(h, b.tekstur ? await createImageBitmap(new Blob([b.tekstur.png])) : null, b.bahan); } catch (e) { console.error(e); }
+    const t = b.tekstur; if (t && !t.px) t.px = (await bacaPng(t.png)).px;
+    if (g !== giliran || b !== kini()) return;
+    $("#tanpa").hidden = Boolean(t);
+    try { panggung?.pasang(h, t, b.bahan, t?.nyala); } catch (e) { console.error(e); kabar(`Pratinjau ${b.data.nama || b.berkas} gagal tampil`, "Barangnya tetap bisa dipasang."); }
     tulisGerakan(); tulisCatatan();
 }
 const BELAKANG = ["punggung", "sayap", "pita", "ekor"];
@@ -122,9 +126,6 @@ $("#lepas-skin").onclick = () => { skin = null; panggung?.manekin(); tulisSkin()
 ambilSkin().then((s) => s?.isi && pakaiSkin(s.isi, s.ramping)).catch(() => {});
 
 // ---------- menerima file ----------
-const batang = (n) => jadiId(n.replace(/\.(geo|geometry|animation|anim|animations|model)?\.?(json|png|jpe?g|webp|bbmodel)$/i, "").replace(/(_|-|\s)(tex|texture|geo|anim|animation)$/i, ""));
-const mirip = (a, b) => { const x = batang(a), y = batang(b); return x === y ? 3 : x && y && (x.startsWith(y) || y.startsWith(x)) ? 2 : 0; };
-
 async function terima(file) {
     if (!file.length || S.sibuk) return;
     S.sibuk = true;
@@ -144,13 +145,16 @@ async function terima(file) {
             if (cocok && (S.barang.length === 1 || mirip(cocok.berkas, a.nama))) tambahAnim(cocok, a); else if (kini() && !h.model.length) tambahAnim(kini(), a); else S.anim.push(a);
         }
         if (h.model.length) { S.aktif = lama; for (const a of S.anim.splice(0)) tambahAnim(kini(), a); }
-        // texture baru dipasangkan ke model yang namanya cocok, atau ke satu-satunya model
+        // texture dipasangkan ke model yang nama dan ukurannya cocok, atau ke satu-satunya model
+        const terbaik = (b, daftar) => daftar.map((t) => [cocokTekstur(b.berkas, b.geo[b.pilihGeo], t), t]).filter(([n]) => n).sort((x, y) => y[0] - x[0])[0]?.[1];
         for (const b of S.barang) {
-            const baru = h.tekstur.filter((t) => mirip(b.berkas, t.nama)).sort((x, y) => mirip(b.berkas, y.nama) - mirip(b.berkas, x.nama))[0] ?? (b === kini() && S.barang.length === 1 ? h.tekstur[0] : undefined);
+            const baru = terbaik(b, h.tekstur) ?? (S.barang.length === 1 ? h.tekstur[0] : undefined);
             if (baru && (!b.tekstur || !h.model.length)) pakaiTekstur(b, baru);
-            if (!b.tekstur) { const c = [...S.tekstur].sort((x, y) => mirip(b.berkas, y.nama) - mirip(b.berkas, x.nama))[0]; if (c && (mirip(b.berkas, c.nama) || S.barang.length === 1)) pakaiTekstur(b, c); }
+            if (!b.tekstur) { const c = terbaik(b, S.tekstur) ?? (S.barang.length === 1 ? S.tekstur[0] : undefined); if (c) pakaiTekstur(b, c); }
         }
-        if (h.tekstur.length && kini() && !kini().tekstur) pakaiTekstur(kini(), h.tekstur[0]);
+        if (h.tekstur.length && !h.model.length && h.tekstur.length === 1 && kini() && !kini().tekstur) pakaiTekstur(kini(), h.tekstur[0]);
+        const kurang = S.barang.filter((b) => !b.tekstur);
+        if (S.barang.length > 1 && kurang.length && (h.model.length || h.tekstur.length)) kabar(`${kurang.length} model belum punya texture: ${kurang.slice(0, 4).map((b) => b.data.nama || b.berkas).join(", ")}${kurang.length > 4 ? ", dan lainnya" : ""}`, "Masukkan juga PNG-nya, atau pilih sendiri di langkah 1. Tombolnya bergaris putus-putus.");
         const lewat = h.lewat.filter((x) => x.saran || !h.model.length && !h.tekstur.length && !h.anim.length && !h.addon);
         const muat = lewat.length > 4 ? 3 : 4;
         for (const x of lewat.slice(0, muat)) kabar(x.saran ? x.sebab : `${x.nama} ${x.sebab}`, x.saran);
@@ -171,10 +175,10 @@ async function tambahModel(m) {
     S.barang.push(b);
 }
 function pakaiTelaah(b, t) { b.telaah = t; b.tempat = t.tempat; b.mode = t.kerangka ? "sesuai" : "satu"; b.dasar = t.geser; b.data.slot = t.tempat; b.data.elytra = BELAKANG.slice(0, 3).includes(t.tempat); }
-function tambahAnim(b, a) { for (const x of a.anim) { const i = b.anim.findIndex((y) => y.nama === x.nama); if (i >= 0) b.anim[i] = x; else b.anim.push(x); } for (const x of b.anim) b.kapan[x.nama] ??= tebakKapan(x.nama, b.anim.length); b.berkasAnim = a.nama; }
+function tambahAnim(b, a) { for (const x of a.anim) { const i = b.anim.findIndex((y) => y.nama === x.nama); if (i >= 0) b.anim[i] = x; else b.anim.push(x); } const t = tebakKapan(b.anim); for (const x of b.anim) if (!b.kapanDipilih?.has(x.nama)) b.kapan[x.nama] = t[x.nama]; b.berkasAnim = a.nama; }
 function pakaiTekstur(b, t) {
     b.tekstur = t; b.ikon = b.ikonSendiri ? b.ikon : null;
-    if (t.bening > 0.02 && b.bahan === "biasa") b.bahan = "bening";
+    if (!b.bahanDipilih) b.bahan = t.nyala ? "nyala" : t.bening > 0.02 ? "bening" : "biasa";
 }
 const ubah = (b) => { b.berubah = true; S.hasil = null; if (!b.ikonSendiri) b.ikon = null; };
 
@@ -229,10 +233,11 @@ function keLangkah(n) { S.langkah = n; const b = kini(); if (b) b.sampai = Math.
 const lanjut = (n, teks = "Lanjut") => el("div", { className: "lanjut" }, tombol(teks, () => keLangkah(n), "utama"));
 
 function gambar() {
-    const b = kini();
+    const b = kini(), gulung = $(".antre")?.scrollTop ?? 0;
     $("#kepala").replaceChildren(b
-        ? el("div", {}, el("h1", {}, b.data.nama || "Barang baru"), S.barang.length > 1 && el("div", { className: "antre", role: "group", "aria-label": "Pilih barang" }, S.barang.map((x, i) => el("button", { type: "button", "aria-current": String(i === S.aktif), onclick: () => { S.aktif = i; S.hasil = null; S.langkah = Math.min(S.langkah, x.sampai ?? 1); hadap(BELAKANG.includes(x.tempat)); gambar(); perbarui(true); } }, x.terpasang && !x.berubah && ik("check"), x.data.nama || x.berkas))))
+        ? el("div", {}, el("h1", {}, b.data.nama || "Barang baru"), S.barang.length > 1 && el("div", { className: "antre", role: "group", "aria-label": "Pilih barang" }, S.barang.map((x, i) => el("button", { type: "button", "aria-current": String(i === S.aktif), className: x.tekstur ? "" : "kurang", title: x.tekstur ? "" : "Belum ada texture", onclick: () => { S.aktif = i; S.hasil = null; S.langkah = Math.min(S.langkah, x.sampai ?? 1); hadap(BELAKANG.includes(x.tempat)); gambar(); perbarui(true); } }, x.terpasang && !x.berubah && ik("check"), x.data.nama || x.berkas))))
         : el("div", {}, el("h1", {}, "Pasang model Blockbench ke badan player"), el("p", {}, "Cukup hasil ekspornya. Letak tulang, animasi, toko, dan ikon Cosmetic Laughtale diurus di sini")));
+    if ($(".antre")) $(".antre").scrollTop = gulung;
     $("#langkah").replaceChildren(...LANGKAH.map((l, i) => {
         const n = i + 1, buka = S.langkah === n, boleh = n === 1 || siapFile(b), beres = n === 5 ? Boolean(S.hasil) : boleh && (n === 1 ? siapFile(b) : (b?.sampai ?? 1) > n);
         return el("li", { className: `${buka ? "buka" : ""} ${beres ? "beres" : ""}` }, el("span", { className: "kancing", "aria-hidden": "true" }, beres && !buka ? ik("check") : String(n)),
@@ -251,7 +256,7 @@ function langkahFile(b) {
             el("button", { type: "button", className: "taut ket", onclick: () => $("#pilih-folder").click() }, "Pilih satu folder")),
         el("ul", { className: "berkas" },
             baris("Model", b, !b ? ".geo.json atau .bbmodel" : b.geo.length > 1 ? pilihan(b.geo.map((g, i) => [String(i), g.id.replace(/^geometry\./, "")]), String(b.pilihGeo), (v) => aman(async () => { b.pilihGeo = Number(v); pakaiTelaah(b, await kerja("telaah", { geo: b.geo[b.pilihGeo], nama: b.berkas })); ubah(b); gambar(); perbarui(true); })) : `${b.berkas}, ${ribu(b.telaah.kubus)} kubus`, b && el("button", { type: "button", className: "tombol sepi kotak", "aria-label": `Lepas ${b.berkas}`, onclick: () => buangBarang(b) }, ik("x"))),
-            baris("Texture", b?.tekstur, t.length > 1 && b ? pilihan([...(b.tekstur ? [] : [["", "Pilih texture"]]), ...t.map((x, i) => [String(i), x.nama])], b.tekstur ? String(Math.max(0, t.indexOf(b.tekstur))) : "", (v) => { if (v === "") return; pakaiTekstur(b, t[Number(v)]); ubah(b); gambar(); perbarui(true); }) : b?.tekstur ? `${b.tekstur.nama}, ${b.tekstur.w}×${b.tekstur.h}` : t.length ? `${t.length} texture menunggu modelnya` : ".png"),
+            baris("Texture", b?.tekstur, t.length > 1 && b ? pilihan([...(b.tekstur ? [] : [["", "Pilih texture"]]), ...t.map((x, i) => [String(i), t.some((y) => y !== x && y.nama === x.nama) ? x.jalur.split("/").slice(-2).join("/") : x.nama])], b.tekstur ? String(Math.max(0, t.indexOf(b.tekstur))) : "", (v) => { if (v === "") return; pakaiTekstur(b, t[Number(v)]); b.teksturDipilih = true; ubah(b); gambar(); perbarui(true); }) : b?.tekstur ? `${b.tekstur.nama}, ${b.tekstur.w}×${b.tekstur.h}` : t.length ? `${t.length} texture menunggu modelnya` : ".png"),
             baris("Animasi", b?.anim.length, b?.anim.length ? `${b.anim.length} animasi` : S.anim.length ? "Menunggu modelnya" : "Boleh kosong, .animation.json"),
             baris("Addon", a, a ? `${a.barang.length} barang, versi ${versiTeks(a.versi.bp)}` : S.lalu ? el("button", { type: "button", className: "taut", style: "text-align:left", onclick: lanjutkan }, `Lanjutkan ${S.lalu.nama}`) : "cosmetic_laughtale.mcaddon")),
         b && el("ul", { className: "catatan", id: "catatan" }, daftarCatatan(b)),
@@ -263,6 +268,7 @@ function daftarCatatan(b) {
     const c = [...b.catatanAwal, ...(b.susunan?.catatan ?? [])], g = b.geo[b.pilihGeo], t = b.tekstur;
     if (!t) c.push({ jenis: "awas", teks: "Texture-nya belum ada. Simpan texture di Blockbench sebagai PNG, lalu tarik ke sini." });
     else if (g.tw && g.th && Math.abs(t.w / t.h - g.tw / g.th) > 0.01) c.push({ jenis: "awas", teks: `Texture ${t.w}×${t.h} tidak sebanding dengan model (${g.tw}×${g.th}). Gambarnya bisa bergeser, cek di manekin.` });
+    if (t && !b.teksturDipilih && S.barang.length > 1 && mirip(b.berkas, t.nama) < 3) c.push({ jenis: "awas", teks: `${t.nama} dipasangkan karena namanya mirip. Kalau gambarnya salah, pilih texture lain di atas.` });
     if (t && Math.max(t.w, t.h) > 1024) c.push({ jenis: "awas", teks: "Texture-nya lebih dari 1024 piksel. HP lama bisa lambat, sebaiknya diperkecil." });
     if (b.telaah.uv) c.push({ jenis: "awas", teks: `${b.telaah.uv} sisi mengambil gambar di luar batas texture. Cek UV-nya kalau ada warna yang aneh.` });
     if (b.telaah.kubus > 600) c.push({ jenis: "awas", teks: `${ribu(b.telaah.kubus)} kubus termasuk banyak. Kalau dipakai ramai-ramai, game bisa berat.` });
@@ -294,16 +300,17 @@ function langkahTempat(b) {
         el("details", { open: b.rinci, ontoggle: (e) => { b.rinci = e.target.open; } }, el("summary", {}, ik("chevron-down"), "Pengaturan lain"), el("div", {},
             el("div", { className: "isian" }, luncur("Miring depan", -180, 180, 1, () => b.putar[0], (v) => { b.putar[0] = v; }), luncur("Putar", -180, 180, 1, () => b.putar[1], (v) => { b.putar[1] = v; }), luncur("Miring samping", -180, 180, 1, () => b.putar[2], (v) => { b.putar[2] = v; })),
             isian("Menempel ke", pilihan([["", b.mode === "sesuai" ? "Mengikuti tulang di model" : `Otomatis (${NAMA_TULANG[TEMPAT.find((t) => t.id === b.tempat).tulang].toLowerCase()})`], ...JANGKAR.filter((j) => BADAN[j]).map((j) => [j, NAMA_TULANG[j]])], b.tulang, (v) => { b.tulang = v; if (v) b.mode = "satu"; else if (b.telaah.kerangka) b.mode = "sesuai"; ubah(b); perbarui(true); }), "Barang ikut bergerak bersama bagian badan ini"),
-            isian("Bahan", pilihan(BAHAN.map((x) => [x.id, `${x.nama}: ${x.ket.toLowerCase()}`]), b.bahan, (v) => { b.bahan = v; ubah(b); perbarui(true); })))),
+            isian("Bahan", pilihan(BAHAN.map((x) => [x.id, `${x.nama}: ${x.ket.toLowerCase()}`]), b.bahan, (v) => { b.bahan = v; b.bahanDipilih = true; ubah(b); perbarui(true); })))),
         lanjut(3),
     ];
 }
 
 function langkahGerak(b) {
     return [
-        b.anim.length ? el("div", { className: "isian" }, el("p", { className: "sub" }, "Kapan animasinya main"), b.anim.map((a) => { const id = `a${++nomor}`; const s = pilihan(KAPAN.map((k) => [k.id, k.nama]), b.kapan[a.nama], (v) => { b.kapan[a.nama] = v; ubah(b); perbarui(true).then(() => { if (NAMA_COBA[v]) { coba = v; panggung?.main(v); tulisGerakan(); } }); }); s.id = id; return el("div", { className: "anim" }, el("span", { title: a.nama }, el("label", { htmlFor: id }, a.nama.replace(/^animation\./, ""))), s); }))
+        b.anim.length ? el("div", { className: "isian" }, el("p", { className: "sub" }, "Kapan animasinya main"), b.anim.map((a) => { const id = `a${++nomor}`; const s = pilihan(KAPAN.map((k) => [k.id, k.nama]), b.kapan[a.nama], (v) => { b.kapan[a.nama] = v; (b.kapanDipilih ??= new Set()).add(a.nama); ubah(b); perbarui(true).then(() => { if (NAMA_COBA[v]) { coba = v; panggung?.main(v); tulisGerakan(); } }); }); s.id = id; return el("div", { className: "anim" }, el("span", { title: a.nama }, el("label", { htmlFor: id }, a.nama.replace(/^animation\./, ""))), s); }))
             : el("p", {}, "Model ini belum punya animasi. Tidak apa-apa, barangnya tetap ikut gerak badan player. Kalau sudah ada, tarik file .animation.json ke halaman ini."),
         isian("Gerakan tambahan", pilihan(BAWAAN.map((x) => [x.id, x.nama]), b.bawaan, (v) => { b.bawaan = v; ubah(b); perbarui(true); }), b.anim.length ? "Digabung dengan animasimu" : "Siap pakai, tidak perlu membuat animasi"),
+        b.anim.some((a) => b.kapan[a.nama] === "tidak") && el("p", { className: "ket" }, `${b.anim.filter((a) => b.kapan[a.nama] === "tidak").length} animasi tidak dipakai, supaya tidak saling tumpuk. Ganti di daftar kalau perlu.`),
         el("ul", { className: "catatan", id: "catatan" }, daftarCatatan(b).filter((x) => /nimasi|erakan|artikel/.test(x.textContent))),
         el("p", { className: "ket" }, "Coba lewat tombol di bawah manekin"),
         lanjut(4),
@@ -429,7 +436,7 @@ async function suntingLagi(id) {
     if (sudah >= 0) S.aktif = sudah;
     else {
         const h = await kerja("kenali", { file: [{ nama: `${id}.png`, blob: new Blob([byt(r.tekstur)]) }] });
-        const b = { berkas: `${id}.geo.json`, geo: [r.geo], pilihGeo: 0, tekstur: h.tekstur[0], anim: r.anim, kapan: o.kapan, catatanAwal: [], bawaan: o.bawaan, bahan: r.bahan, tulang: o.tulang ?? "", tempat: o.tempat, mode: o.mode, dasar: o.geser, geser: [0, 0, 0], skala: o.skala, putar: o.putar, ikon: byt(r.ikon), ikonSendiri: true, terpasang: id, labelDisentuh: { harga: true, id: true }, data: { ...r.data, tier: r.data.tier ?? "" }, sampai: 5 };
+        const b = { berkas: `${id}.geo.json`, geo: [r.geo], pilihGeo: 0, tekstur: h.tekstur[0], anim: r.anim, kapan: o.kapan, kapanDipilih: new Set(Object.keys(o.kapan ?? {})), bahanDipilih: true, catatanAwal: [], bawaan: o.bawaan, bahan: r.bahan, tulang: o.tulang ?? "", tempat: o.tempat, mode: o.mode, dasar: o.geser, geser: [0, 0, 0], skala: o.skala, putar: o.putar, ikon: byt(r.ikon), ikonSendiri: true, terpasang: id, labelDisentuh: { harga: true, id: true }, data: { ...r.data, tier: r.data.tier ?? "" }, sampai: 5 };
         b.telaah = await kerja("telaah", { geo: r.geo, nama: b.berkas });
         S.tekstur.push(b.tekstur); S.aktif = S.barang.push(b) - 1;
     }
