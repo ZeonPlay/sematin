@@ -29,9 +29,13 @@
       <div class="gerakan" id="gerakan" role="group" aria-label="Coba gerakan"></div>
       <div class="kanan">
         <button type="button" class="tombol kaca" id="balik"><svg class="ik"><use href="ikon.svg#flip-horizontal-2"/></svg><span>Lihat belakang</span></button>
-        <label class="tombol kaca"><svg class="ik"><use href="ikon.svg#image"/></svg><span>Pakai skin</span><input type="file" id="skin" accept="image/png"></label>
       </div>
     </div>
+    <div class="alat atas-kanan"><div>
+      <button type="button" class="tombol kaca" id="ramping" aria-pressed="false" hidden>Lengan ramping</button>
+      <label class="tombol kaca"><svg class="ik"><use href="ikon.svg#image"/></svg><span id="teks-skin">Pakai skin-mu</span><input type="file" id="skin" accept="image/png"></label>
+      <button type="button" class="tombol kaca kotak" id="lepas-skin" aria-label="Lepas skin, kembali ke manekin" title="Kembali ke manekin" hidden><svg class="ik"><use href="ikon.svg#x"/></svg></button>
+    </div></div>
   </section>
   <section class="kerja" aria-label="Langkah pemasangan">
     <div id="kepala"></div>

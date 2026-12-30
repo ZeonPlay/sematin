@@ -148,14 +148,15 @@ export class Panggung {
             this.tulang[n].add(m); return m;
         });
     }
-    /** @param {ImageBitmap} gambar skin 64×64 atau 64×32 */
-    skin(gambar) {
+    /** @param {ImageBitmap} gambar skin 64×64 atau 64×32 @param {boolean} ramping lengan 3 piksel, seperti model Alex */
+    skin(gambar, ramping) {
         const lama = gambar.height * 2 === gambar.width, t = this.#tekstur(gambar);
         for (const m of this.kulit) { m.removeFromParent(); m.geometry.dispose(); [m.material].flat().forEach((x) => { x.map?.dispose(); x.dispose(); }); }
         const uv = (w, h, d, [u, v]) => ({ east: { uv: [u, v + d], uv_size: [d, h] }, north: { uv: [u + d, v + d], uv_size: [w, h] }, west: { uv: [u + d + w, v + d], uv_size: [d, h] }, south: { uv: [u + 2 * d + w, v + d], uv_size: [w, h] }, up: { uv: [u + d, v], uv_size: [w, d] }, down: { uv: [u + d + w, v + d], uv_size: [w, -d] } });
         const mat = new T.MeshStandardMaterial({ map: t, roughness: 0.95, alphaTest: 0.5 });
         const luar = { head: [32, 0], body: [16, 32], leftArm: [48, 48], rightArm: [40, 32], leftLeg: [0, 48], rightLeg: [0, 32] };
         this.kulit = KOTAK.flatMap(([n, o, s, u]) => {
+            if (ramping && n.endsWith("Arm")) { s = [3, 12, 4]; o = [n === "leftArm" ? 4 : -7, 11.5, -2]; }
             if (lama && n.startsWith("left")) u = { leftArm: [40, 16], leftLeg: [0, 16] }[n];
             return [[u, 0], ...(lama && n !== "head" ? [] : [[luar[n], n === "head" ? 0.5 : 0.25]])].map(([a, inflate]) => {
                 const m = new T.Mesh(bentuk([{ origin: o, size: s, inflate, uv: uv(...s, a) }], BADAN[n].pivot, 64, lama ? 32 : 64), mat);

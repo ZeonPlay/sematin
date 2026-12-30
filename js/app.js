@@ -2,7 +2,7 @@
 import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js";
 import { jadiId } from "./inti/json.js";
 import { tebakKapan } from "./inti/model.js";
-import { ambil, simpan as simpanLokal } from "./simpanan.js";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -98,12 +98,28 @@ function tulisGerakan() {
 let belakang = false;
 function hadap(b) { belakang = b; panggung?.hadap(b); $("#balik span").textContent = b ? "Lihat depan" : "Lihat belakang"; }
 $("#balik").onclick = () => hadap(!belakang);
-$("#skin").onchange = (e) => aman(async () => {
-    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    let g; try { g = await createImageBitmap(f); } catch { throw Object.assign(new Error("File skin itu tidak bisa dibuka"), { saran: "Pakai skin PNG 64×64." }); }
+// skin pratinjau: hanya untuk melihat, tidak ikut masuk ke addon
+let skin = null;
+/** Lengan ramping (3 piksel) menyisakan dua kolom kosong di tiap lengan. Sebagian boleh terisi, karena ada yang menaruh gambar lain di situ. */
+function tebakRamping(g) {
+    if (g.width !== g.height) return false;
+    const s = g.width / 64, x = new OffscreenCanvas(g.width, g.height).getContext("2d");
+    x.drawImage(g, 0, 0);
+    let kosong = 0, semua = 0;
+    for (const [a, b] of [[54, 20], [46, 52]]) { const d = x.getImageData(a * s, b * s, 2 * s, 12 * s).data; for (let i = 3; i < d.length; i += 4) { semua++; if (!d[i]) kosong++; } }
+    return kosong > semua / 2;
+}
+async function pakaiSkin(isi, ramping) {
+    let g; try { g = await createImageBitmap(new Blob([isi])); } catch { throw Object.assign(new Error("File skin itu tidak bisa dibuka"), { saran: "Pakai skin PNG 64×64." }); }
     if (g.width !== g.height && g.width !== g.height * 2 || g.width % 64) throw Object.assign(new Error(`Ukuran skin ${g.width}×${g.height} tidak dikenal`), { saran: "Pakai skin PNG 64×64." });
-    panggung?.skin(g);
-});
+    skin = { isi, ramping: ramping ?? tebakRamping(g) };
+    await gambarSiap; panggung?.skin(g, skin.ramping); tulisSkin(); simpanSkin(skin);
+}
+function tulisSkin() { $("#teks-skin").textContent = skin ? "Ganti skin" : "Pakai skin-mu"; $("#ramping").hidden = $("#lepas-skin").hidden = !skin; $("#ramping").setAttribute("aria-pressed", String(Boolean(skin?.ramping))); }
+$("#skin").onchange = (e) => aman(async () => { const f = e.target.files[0]; if (!f) return; const isi = await f.arrayBuffer(); e.target.value = ""; await pakaiSkin(isi); });
+$("#ramping").onclick = () => aman(() => pakaiSkin(skin.isi, !skin.ramping));
+$("#lepas-skin").onclick = () => { skin = null; panggung?.manekin(); tulisSkin(); simpanSkin(null); };
+ambilSkin().then((s) => s?.isi && pakaiSkin(s.isi, s.ramping)).catch(() => {});
 
 // ---------- menerima file ----------
 const batang = (n) => jadiId(n.replace(/\.(geo|geometry|animation|anim|animations|model)?\.?(json|png|jpe?g|webp|bbmodel)$/i, "").replace(/(_|-|\s)(tex|texture|geo|anim|animation)$/i, ""));

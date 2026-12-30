@@ -44,6 +44,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 24px; pa
 .siap { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #3d2510; pointer-events: none; }
 .alat { position: absolute; inset: auto 16px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
 .alat > * { pointer-events: auto; display: flex; gap: 4px; }
+.alat.atas-kanan { inset: 16px 16px auto; justify-content: flex-end; }
+#ramping[aria-pressed=true] { background: var(--teks); color: var(--kartu); }
 .gerakan { flex-wrap: wrap; padding: 4px; border-radius: 12px; background: var(--kartu); }
 .gerakan button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--redup); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s var(--lengkung), color .15s var(--lengkung); }
 .gerakan button:hover { background: var(--latar); color: var(--teks); }
@@ -181,6 +183,7 @@ dialog::backdrop { background: rgb(42 29 20 / .45); }
 @media (max-width: 560px) {
   #kepala h1 { font-size: 28px; line-height: 32px; }
   .alat { inset: auto 8px 8px; flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .alat.atas-kanan { inset: 8px 8px auto; align-items: flex-end; }
   .gerakan { flex-wrap: nowrap; overflow-x: auto; }
   .gerakan button { flex: none; }
   .alat .kanan { justify-content: flex-end; }
