@@ -1,9 +1,14 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=400d82fc";
-import { Galat, bacaJson } from "./inti/json.js?v=400d82fc";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=400d82fc";
-import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=400d82fc";
+import { Addon, periksa } from "./inti/addon.js?v=0e887df2";
+import { Galat, bacaJson } from "./inti/json.js?v=0e887df2";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=0e887df2";
+import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=0e887df2";
 
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=0e887df2";
+
+/** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
+const isiTexture = new Map();
+let nomorTexture = 0;
 /** @type {Addon|null} */
 let addon = null;
 /** @type {{potret:any,entri:any,disentuh:any,apa:string}[]} */
@@ -27,14 +32,17 @@ async function gambar(blob, nama, jalur = nama) {
     let bening = 0, isi = 0;
     for (let i = 3; i < g.px.length; i += 4) { if (g.px[i]) isi++; if (g.px[i] > 0 && g.px[i] < 255) bening++; }
     if (!isi) awas = "Texture ini kosong, seluruhnya tembus pandang";
-    return { nama, jalur, nyala: bertandaNyala(g.px), png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
+    const no = ++nomorTexture; isiTexture.set(no, petaIsi(g));
+    return { no, nama, jalur, nyala: bertandaNyala(g.px), png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
 }
 
 const aksi = {
     async kenali({ file }, lapor) {
-        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null };
+        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {};
         const paket = file.filter((f) => /\.(mcaddon|mcpack|mcworld)$/i.test(f.nama)), zip = file.filter((f) => /\.zip$/i.test(f.nama));
-        const folder = file.some((f) => /(^|\/)manifest\.json$/i.test(f.nama));
+        // folder RP saja (tanpa daftar barang) dibaca sebagai kumpulan model, bukan sebagai addon
+        const folder = file.some((f) => /(^|\/)manifest\.json$/i.test(f.nama)) && file.some((f) => /(^|\/)scripts\/daftar\.js$/i.test(f.nama));
+        const dariFolder = file.length > 1 && file.every((f) => f.nama.includes("/"));
         if (paket.length || zip.length || folder) {
             const untukAddon = folder ? file : [...paket, ...zip];
             const baru = await Addon.buka(untukAddon, lapor);
@@ -53,6 +61,10 @@ const aksi = {
                 if (!/\.(json|bbmodel)$/i.test(nama)) { h.lewat.push({ nama, sebab: "bukan file model, texture, atau animasi" }); continue; }
                 if (f.blob.size > 64 * 1024 * 1024) throw new Galat(`${nama} terlalu besar`, "File model biasanya di bawah 5 MB.");
                 const j = bacaJson(await f.blob.text(), nama);
+                const d = (j["minecraft:client_entity"] ?? j["minecraft:attachable"])?.description;
+                if (d) { deskripsi.push(d); continue; }
+                if (j.render_controllers) { Object.assign(rc, j.render_controllers); continue; }
+                if (dariFolder && (j.animation_controllers || j.header || /(^|\/)(particles|texts|sounds|ui|materials|animation_controllers)\//i.test(f.nama) || /(item_texture|terrain_texture|blocks|sounds|languages|flipbook_textures)\.json$/i.test(nama))) continue;
                 if (/\.bbmodel$/i.test(nama) || j.meta?.model_format) {
                     const m = muatBB(j);
                     if (m.tekstur) h.tekstur.push(await gambar(new Blob([m.tekstur]), nama.replace(/\.bbmodel$/i, ".png")));
@@ -66,8 +78,11 @@ const aksi = {
                 else throw new Galat(`${nama} bukan model atau animasi Bedrock`, "Ekspor dari Blockbench dengan Export Bedrock Geometry.");
             } catch (e) { h.lewat.push({ nama, sebab: e instanceof Galat ? e.message : "tidak bisa dibaca", saran: e.saran ?? "" }); if (!(e instanceof Galat)) console.error(e); }
         }
+        h.peta = petaPaket(deskripsi, rc);
         return h;
     },
+    /** Cari texture dari letak UV, tanpa melihat nama. */
+    cari: ({ geo, no }) => cariTexture(geo, no.filter((n) => isiTexture.has(n)).map((n) => [n, isiTexture.get(n)])),
     telaah: ({ geo, nama }) => { const t = telaah(geo, nama); return { ...t, geser: t.kerangka ? [0, 0, 0] : letakOtomatis(geo, t.tempat), uv: uvKeluar(geo) }; },
     letak: ({ geo, tempat, paksa }) => letakOtomatis(geo, tempat, paksa),
     susun: ({ geo, anim, opsi }) => susun(geo, anim, opsi),

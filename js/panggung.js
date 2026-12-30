@@ -1,8 +1,8 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=400d82fc";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=400d82fc";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=400d82fc";
-import { nilai } from "./inti/molang.js?v=400d82fc";
+import * as T from "../pustaka/three.min.js?v=0e887df2";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=0e887df2";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=0e887df2";
+import { nilai } from "./inti/molang.js?v=0e887df2";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -284,7 +284,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=400d82fc");
+        const { tulisPng } = await import("./inti/png.js?v=0e887df2");
         return tulisPng(64, 64, out);
     }
 }

@@ -1,13 +1,14 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js?v=400d82fc";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=400d82fc";
-import { bacaPng, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=400d82fc";
-import { bacaJson, jadiId } from "../js/inti/json.js?v=400d82fc";
-import { cocokTekstur, letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=400d82fc";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=400d82fc";
-import { molang, nilai } from "../js/inti/molang.js?v=400d82fc";
-import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=400d82fc";
+import { Addon, periksa } from "../js/inti/addon.js?v=0e887df2";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=0e887df2";
+import { bacaPng, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=0e887df2";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=0e887df2";
+import { cocokTekstur, letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=0e887df2";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=0e887df2";
+import { molang, nilai } from "../js/inti/molang.js?v=0e887df2";
+import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=0e887df2";
+import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=0e887df2";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -172,7 +173,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js?v=400d82fc"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=0e887df2"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);
@@ -202,6 +203,13 @@ const uji = {
         const asli = t("tex/aksesoris/katana.png", 128), ikon = t("tex/aksesoris/ikon/katana.png", 64), bingkai = t("tex/aksesoris/katana_f1.png", 128);
         assert.equal(menang("katana.geo.json", ikon, bingkai, asli), asli.jalur); assert.equal(menang("katana.geo.json", t("katana.png", 64), t("b/katana.png", 128)), "b/katana.png");
         assert.equal(menang("katana.geo.json", t("lain.png", 128), t("katana_x.png", 64, 32)), undefined); assert.equal(menang("katana.geo.json", ikon), ikon.jalur);
+    },
+    async "texture ditemukan dari letak UV walau namanya acak"() {
+        const kubus = (x, y) => ({ tw: 32, th: 32, bones: [{ cubes: [{ uv: { north: { uv: [x, y], uv_size: [8, 8] }, up: { uv: [x + 8, y + 8], uv_size: [8, -8] } } }] }] });
+        const lukis = (x, y, w, s = 1) => { const px = new Uint8Array(32 * 32 * s * s * 4); for (let j = y * s; j < (y + 8) * s; j++) for (let i = x * s; i < (x + w) * s; i++) px[(j * 32 * s + i) * 4 + 3] = 255; return petaIsi({ w: 32 * s, h: 32 * s, px }); };
+        const a = cariTexture(kubus(0, 0), [["x", lukis(16, 16, 16)], ["y", lukis(0, 0, 16, 2)], ["z", lukis(8, 4, 16)]]); assert.equal(a.yakin, true); assert.equal(a.urut[0].id, "y");
+        assert.equal(cariTexture(kubus(0, 0), [["a", lukis(0, 0, 16)], ["b", lukis(0, 0, 16)]]).yakin, false); assert.deepEqual(cariTexture(kubus(0, 0), [["a", lukis(16, 16, 16)]]).urut, []);
+        assert.deepEqual(petaPaket([{ geometry: { Topi: "geometry.T", b: "geometry.b" }, textures: { t0: "textures/x/abc", t1: "textures/x/d" }, render_controllers: [{ "controller.render.t": "1" }] }], { "controller.render.t": { geometry: "Geometry.topi", textures: ["Array.semua[0]"], arrays: { textures: { "Array.semua": ["Texture.t0", "Texture.t1"] } } } }), { "geometry.t": ["textures/x/abc"] });
     },
     async "pixel menyala tidak dikira kaca"() {
         const px = (a) => Uint8Array.from(a.flatMap((x) => [200, 100, 50, x]));
