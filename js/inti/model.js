@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=428b5b30";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=428b5b30";
+import { Galat, bulat, jadiId } from "./json.js?v=36de3cb6";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=36de3cb6";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";

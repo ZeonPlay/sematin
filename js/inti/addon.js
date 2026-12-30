@@ -1,9 +1,9 @@
 // Membuka addon, mendaftarkan barang di semua tempat yang diperlukan, dan menulisnya kembali.
-import { Galat, bacaJson, jadiId } from "./json.js?v=428b5b30";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "./zip.js?v=428b5b30";
-import { bacaPng, kepalaPng, tulisPng } from "./png.js?v=428b5b30";
-import { susun } from "./model.js?v=428b5b30";
-import { BADAN, NS } from "./tetapan.js?v=428b5b30";
+import { Galat, bacaJson, jadiId } from "./json.js?v=36de3cb6";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "./zip.js?v=36de3cb6";
+import { bacaPng, kepalaPng, tulisPng } from "./png.js?v=36de3cb6";
+import { susun } from "./model.js?v=36de3cb6";
+import { BADAN, NS } from "./tetapan.js?v=36de3cb6";
 
 const LAYAR = "!query.is_in_ui && !(variable.is_paperdoll ?? 0.0)";
 const pakai = (slot, n) => `query.property('${NS}:${slot}') == ${n}`;

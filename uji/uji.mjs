@@ -1,12 +1,13 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js?v=428b5b30";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=428b5b30";
-import { bacaPng, kepalaPng, tulisPng } from "../js/inti/png.js?v=428b5b30";
-import { bacaJson, jadiId } from "../js/inti/json.js?v=428b5b30";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=428b5b30";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=428b5b30";
-import { molang, nilai } from "../js/inti/molang.js?v=428b5b30";
+import { Addon, periksa } from "../js/inti/addon.js?v=36de3cb6";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=36de3cb6";
+import { bacaPng, kepalaPng, tulisPng } from "../js/inti/png.js?v=36de3cb6";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=36de3cb6";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=36de3cb6";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=36de3cb6";
+import { molang, nilai } from "../js/inti/molang.js?v=36de3cb6";
+import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=36de3cb6";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -171,7 +172,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js?v=428b5b30"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=36de3cb6"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);
@@ -191,6 +192,12 @@ const uji = {
         const k = { q: { anim_time: 0.5, is_x: 1 }, v: {} }, m = (s) => molang(s)(k);
         assert.equal(m("math.sin(query.anim_time * 180) * 10"), 10); assert.equal(m("query.is_x ? 3 : 4"), 3); assert.equal(m("!q.is_x || 2 > 1 && 1 == 1"), 1); assert.equal(m("v.a = 2; return v.a * -3;"), -6); assert.equal(m("query.tak_ada('x', 1) + 1"), 1); assert.equal(m("((rusak"), 0); assert.equal(m("math.lerp(0, 10, .25)"), 2.5);
         assert.deepEqual(nilai({ "0.0": [0, 0, 0], "1.0": [10, 0, 0] }, 0.5, k), [5, 0, 0]);
+    },
+    async "gerak pratinjau sama dengan player di game"() {
+        assert.equal(LOMPAT.length - 1, 12); assert.ok(Math.abs(Math.max(...LOMPAT) - 1.252) < 0.001); assert.equal(lompat(0.7).udara, false);
+        const L = new Langkah(); for (let i = 0; i < 120; i++) L.maju(KECEPATAN.jalan, 1 / 60); assert.ok(Math.abs(L.laju - 0.8634) < 1e-3);
+        const s = { hidup: 0, jarak: 0, laju: 1, pukul: 0 }, p = pose("diam", s); assert.ok(Math.abs(p.leftArm.r[0] - 57.3) < 1e-9); assert.ok(Math.abs(p.rightLeg.r[0] - 80.22) < 1e-9);
+        const j = pose("jongkok", { ...s, laju: 0 }); assert.equal(j.root.r[0] + j.body.r[0] + j.head.r[0], 0);
     },
     async "contoh bawaan tidak punya masalah"() {
         const r = (n) => readFileSync(new URL(`../berkas/contoh.${n}`, import.meta.url)), g = muatGeo(JSON.parse(r("geo.json")))[0], anim = muatAnim(JSON.parse(r("animation.json"))); assert.equal(uvKeluar(g), 0);

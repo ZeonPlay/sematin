@@ -1,7 +1,8 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=428b5b30";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=428b5b30";
-import { nilai } from "./inti/molang.js?v=428b5b30";
+import * as T from "../pustaka/three.min.js?v=36de3cb6";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=36de3cb6";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=36de3cb6";
+import { nilai } from "./inti/molang.js?v=36de3cb6";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -102,7 +103,7 @@ export class Panggung {
             (b.parent ? this.tulang[b.parent] : this.badan).add(g); this.tulang[n] = g;
         }
         this.manekin();
-        this.item = null; this.keadaan = "diam"; this.waktu = 0; this.jarak = 0; this.jam = {}; this.sudut = { x: 0.42, y: 0.1, jauh: 106 }; this.pusat = new T.Vector3(0, 15, 0);
+        this.item = null; this.keadaan = "diam"; this.waktu = 0; this.coba = 0; this.naik = 0; this.mundur = 1; this.langkah = new Langkah(); this.jam = {}; this.sudut = { x: 0.42, y: 0.1, jauh: 106 }; this.pusat = new T.Vector3(0, 15, 0);
         this.#geser();
         new ResizeObserver(() => this.#ukur()).observe(kanvas.parentElement);
         this.#ukur();
@@ -201,37 +202,36 @@ export class Panggung {
         for (const a of this.item.akar) { a.removeFromParent(); a.traverse((m) => m.geometry?.dispose()); }
         this.item.mat.map?.dispose(); this.item.mat.dispose(); this.item = null;
     }
-    main(k) { this.keadaan = k; this.jam = {}; }
+    main(k) { this.keadaan = k; this.coba = 0; this.jam = {}; }
 
     #gerak(d) {
-        const k = this.keadaan, cepat = { jalan: 0.6, lari: 1 }[k] ?? 0, t = (this.waktu += d);
-        this.jarak += cepat * d * 7;
-        const B = this.tulang, ayun = Math.sin(this.jarak * 38.17 * R) * cepat * 45;
-        for (const g of Object.values(B)) { g.rotation.set(0, 0, 0); g.position.copy(g.userData.awal); }
-        B.rightArm.rotation.x = -ayun * R; B.leftArm.rotation.x = ayun * R; B.rightLeg.rotation.x = ayun * R; B.leftLeg.rotation.x = -ayun * R;
-        const napas = Math.sin(t * 1.6) * 1.2 * R; B.rightArm.rotation.z += 0.03 + napas; B.leftArm.rotation.z -= 0.03 + napas;
-        this.badan.position.y = 0; this.badan.rotation.set(0, 0, 0);
-        const siklus = (t % 1.2) / 1.2;
-        if (k === "jongkok") { B.body.rotation.x = -28 * R; B.body.position.y -= 1.5; B.body.position.z -= 4; B.head.rotation.x = 28 * R; }
-        if (k === "udara") { this.badan.position.y = Math.max(0, Math.sin(siklus * Math.PI) * 9); B.rightArm.rotation.x -= 0.5; B.leftArm.rotation.x -= 0.5; }
-        if (k === "terbang" || k === "renang") { this.badan.rotation.x = -75 * R; this.badan.position.set(0, 12, 12); B.head.rotation.x = 50 * R; if (k === "renang") { B.rightArm.rotation.x = Math.sin(t * 5); B.leftArm.rotation.x = -Math.sin(t * 5); } } else this.badan.position.z = 0;
-        if (k === "tidur") { this.badan.rotation.x = 90 * R; this.badan.position.set(0, 3, -16); }
-        if (k === "naik") { for (const n of ["leftLeg", "rightLeg"]) { B[n].rotation.x = 80 * R; B[n].rotation.y = (n[0] === "l" ? 1 : -1) * 0.25; } this.badan.position.y = -6; }
-        if (k === "pukul") { const s = Math.min(1, siklus * 2.4); B.rightArm.rotation.x = Math.sin(s * Math.PI) * 1.5; }
-        if (k === "kena") { const s = Math.max(0, 1 - siklus * 3); this.badan.rotation.x = -0.12 * s; }
+        const B = this.tulang, t = (this.waktu += d), fase = (this.coba += d) % SIKLUS, L = this.langkah, dorong = this.keadaan === "udara" ? lompat(fase) : null;
+        // setelah mendarat, game kembali ke keadaan diam
+        const k = dorong && !dorong.udara ? "diam" : this.keadaan, kena = k === "kena" && fase < LAMA_KENA;
+        if (kena && !this.merah) L.kaget();
+        this.merah = kena; L.maju(["jalan", "lari"].includes(k) ? KECEPATAN[k] : 0, d);
+        const pukul = k === "pukul" && fase < LAMA_PUKUL ? fase / LAMA_PUKUL : 0;
+        for (const [n, { r, p }] of Object.entries(pose(k, { hidup: t, jarak: L.jarak, laju: L.laju, pukul }))) { const a = B[n].userData.awal; B[n].rotation.set(-r[0] * R, -r[1] * R, r[2] * R); B[n].position.set(a.x - p[0], a.y + p[1], a.z + p[2]); }
+        this.naik = (dorong?.tinggi ?? 0) * BLOK;
+        // tinggi badan terhadap alas, supaya yang tengkurap, duduk, dan tidur tidak tembus
+        this.badan.position.set(0, { terbang: 14, renang: 10, naik: -10, tidur: 2 }[k] ?? this.naik, k === "tidur" ? -16 : 0);
+        for (const m of [...this.kulit.flatMap((x) => x.material), ...(this.item ? [this.item.mat] : [])]) { m.userData.warna ??= m.color.clone(); m.color.copy(m.userData.warna); if (kena) { m.color.g *= 0.35; m.color.b *= 0.35; } }
         const it = this.item;
         if (!it) return;
         const { h, peta, id } = it, awal = `animation.aksesoris.${id}.`;
         for (const g of Object.values(peta)) { const r = g.userData.putar; g.userData.jumlah = { r: [...r], p: [0, 0, 0], s: [1, 1, 1] }; }
         const lapis = ["pukul", "kena"].includes(k) ? [k, ...(h.keadaan.diam ? ["diam"] : [])] : [h.keadaan[k] ? k : k === "lari" && h.keadaan.jalan ? "jalan" : "diam"];
+        // animasi yang keadaannya sudah lewat diulang dari awal kalau masuk lagi
+        const main = new Set([...h.tetap, ...lapis.flatMap((x) => h.keadaan[x] ?? [])]); for (const s of Object.keys(this.jam)) if (!main.has(s)) delete this.jam[s];
+        const laju = KECEPATAN[k] ?? 0;
         for (const s of [...h.tetap, ...lapis.flatMap((x) => h.keadaan[x] ?? [])]) {
             if (s === "letak") continue;
             const a = h.animasi.animations[awal + s];
             const x = this.jam[s] = (this.jam[s] ?? 0) + d, p = a.animation_length;
-            const w = a.loop === true ? p ? x % p : x : a.loop === false ? Math.min(x % 1.2, p) : Math.min(x, p ?? x);
-            const q = { anim_time: w, life_time: t, delta_time: d, modified_move_speed: cepat, ground_speed: cepat * 5, modified_distance_moved: this.jarak, is_on_ground: +(k !== "udara"), is_sneaking: +(k === "jongkok"), is_sprinting: +(k === "lari"), is_gliding: +(k === "terbang"), is_swimming: +(k === "renang"), is_riding: +(k === "naik"), is_sleeping: +(k === "tidur"), vertical_speed: k === "udara" ? Math.cos(siklus * Math.PI) * 6 : 0, health: 20, max_health: 20, is_alive: 1, time_of_day: 0.25, moon_phase: 0 };
-            const ctx = { q, v: (it.v ??= {}) };
-            if (a.loop === false && x % 1.2 > p) continue;
+            const w = a.loop === true ? p ? x % p : x : a.loop === false ? Math.min(x % SIKLUS, p) : Math.min(x, p ?? x);
+            const q = { anim_time: w, life_time: t, delta_time: d, modified_move_speed: L.laju, ground_speed: laju, modified_distance_moved: L.jarak, is_on_ground: +(k !== "udara"), is_sneaking: +(k === "jongkok"), is_sprinting: +(k === "lari"), is_gliding: +(k === "terbang"), is_swimming: +(k === "renang"), is_riding: +(k === "naik"), is_sleeping: +(k === "tidur"), is_in_water: +(k === "renang"), is_jumping: +(k === "udara"), vertical_speed: dorong?.laju ?? 0, health: 20, max_health: 20, is_alive: 1, time_of_day: 0.25, moon_phase: 0 };
+            const ctx = { q, v: (it.v ??= {}) }; ctx.v.attack_time = pukul; ctx.v.tcos0 = Math.cos(L.jarak * 38.17 * R) * L.laju * 57.3;
+            if (a.loop === false && x % SIKLUS > p) continue;
             for (const [n, c] of Object.entries(a.bones)) {
                 const j = peta[n]?.userData.jumlah; if (!j) continue;
                 if (c.rotation !== undefined) nilai(c.rotation, w, ctx).forEach((z, i) => { j.r[i] += z; });
@@ -244,16 +244,17 @@ export class Panggung {
 
     #gambar(d) {
         this.#gerak(this.kurangi.matches && this.keadaan === "diam" ? 0 : d);
-        const { x, y, jauh } = this.sudut, j = jauh * Math.max(1, 0.8 / this.kamera.aspect);
-        this.kamera.position.set(this.pusat.x - Math.sin(x) * Math.cos(y) * j, this.pusat.y + Math.sin(y) * j, this.pusat.z - Math.cos(x) * Math.cos(y) * j);
-        this.kamera.lookAt(this.pusat); this.r.render(this.layar, this.kamera);
+        const luas = this.keadaan === "udara" ? 1.22 : ["terbang", "renang", "tidur"].includes(this.keadaan) ? 1.12 : 1; this.mundur += (luas - this.mundur) * (1 - Math.exp(-d * 8));
+        const { x, y, jauh } = this.sudut, j = jauh * this.mundur * Math.max(1, 0.8 / this.kamera.aspect), atas = this.pusat.y + this.naik * 0.5;
+        this.kamera.position.set(this.pusat.x - Math.sin(x) * Math.cos(y) * j, atas + Math.sin(y) * j, this.pusat.z - Math.cos(x) * Math.cos(y) * j);
+        this.kamera.lookAt(this.pusat.x, atas, this.pusat.z); this.r.render(this.layar, this.kamera);
     }
 
     /** Potret barang tanpa badan untuk ikon menu, latar tembus pandang. @returns {Promise<Uint8Array>} */
     async ikon(belakang) {
         const it = this.item; if (!it) throw new Error("belum ada barang");
-        const simpan = [this.keadaan, this.waktu, this.jarak, { ...this.jam }];
-        this.keadaan = "diam"; this.waktu = 0; this.jam = {}; this.#gerak(0);
+        const simpan = [this.keadaan, this.waktu, this.coba, this.langkah, { ...this.jam }];
+        this.keadaan = "diam"; this.waktu = 0; this.langkah = new Langkah(); this.jam = {}; this.#gerak(0);
         const latar = this.layar.background, kabut = this.layar.fog, lihat = this.layar.children.filter((x) => x !== this.badan && !this.cahaya.includes(x));
         for (const x of [...lihat, ...this.kulit]) x.visible = false;
         this.layar.background = null; this.layar.fog = null; this.badan.updateMatrixWorld(true);
@@ -266,7 +267,7 @@ export class Panggung {
         const n = 256, rt = new T.WebGLRenderTarget(n, n, { samples: 4, colorSpace: T.SRGBColorSpace }), px = new Uint8Array(n * n * 4);
         this.r.setClearColor(0, 0); this.r.setRenderTarget(rt); this.r.clear(); this.r.render(this.layar, kam); this.r.readRenderTargetPixels(rt, 0, 0, n, n, px); this.r.setRenderTarget(null); rt.dispose();
         this.layar.background = latar; this.layar.fog = kabut; for (const x of [...lihat, ...this.kulit]) x.visible = true;
-        [this.keadaan, this.waktu, this.jarak, this.jam] = simpan;
+        [this.keadaan, this.waktu, this.coba, this.langkah, this.jam] = simpan;
         // perkecil 4×, rata-rata berbobot alpha supaya tepinya tidak menghitam
         const out = new Uint8Array(64 * 64 * 4), kali = 4;
         for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
@@ -274,7 +275,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=428b5b30");
+        const { tulisPng } = await import("./inti/png.js?v=36de3cb6");
         return tulisPng(64, 64, out);
     }
 }
