@@ -1,10 +1,10 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=0e887df2";
-import { Galat, bacaJson } from "./inti/json.js?v=0e887df2";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=0e887df2";
-import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=0e887df2";
+import { Addon, periksa } from "./inti/addon.js?v=2c90ab85";
+import { Galat, bacaJson } from "./inti/json.js?v=2c90ab85";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=2c90ab85";
+import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=2c90ab85";
 
-import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=0e887df2";
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=2c90ab85";
 
 /** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
 const isiTexture = new Map();

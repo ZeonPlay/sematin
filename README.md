@@ -6,6 +6,8 @@ Memasang model Blockbench ke badan player di addon Cosmetic Laughtale, langsung 
 
 Masukkan `.geo.json` (atau `.bbmodel`), `.png`, `.animation.json`, dan `cosmetic_laughtale.mcaddon`. Pilih dipakai di mana, kapan animasinya main, nama, dan harganya. Hasilnya `.mcaddon` yang siap dibuka di Minecraft.
 
+**Tanpa internet:** buka webnya sekali, setelah itu alamat yang sama bisa dibuka tanpa internet. Atau unduh repo ini (Code, Download ZIP) dan klik dua kali `sematin-offline.html`. Semua script, font, dan ikon ada di repo ini, tidak ada yang diambil dari situs lain.
+
 Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Addon-nya sendiri tidak ada di repo ini.
 
 ## Isi
@@ -20,11 +22,12 @@ Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Ad
 
 ## Mengembangkan
 
-Tidak ada proses build. Jalankan server statis apa saja di folder ini, misalnya `python3 -m http.server`.
+Webnya sendiri tidak perlu di-build. Jalankan server statis apa saja di folder ini, misalnya `python3 -m http.server`.
 
 ```sh
 node uji/uji.mjs            # uji mesin, butuh Node 22 ke atas
-node uji/versi.mjs          # nomor versi file, jalankan sebelum commit
+npm install --no-save esbuild   # sekali saja, untuk versi satu file
+node uji/versi.mjs          # nomor versi, sw.js, dan sematin-offline.html, jalankan sebelum commit
 node uji/buat_berkas.mjs    # buat ulang contoh dan template
 ```
 
