@@ -135,7 +135,7 @@ export class Panggung {
             if (a) { this.putar(...a); e.preventDefault(); } else if (e.key === "+" || e.key === "=") this.dekat(0.9); else if (e.key === "-") this.dekat(1.1);
         });
     }
-    putar(x, y) { this.sudut.x += x; this.sudut.y = Math.min(1.35, Math.max(-0.12, this.sudut.y + y)); }
+    putar(x, y) { this.sudut.x -= x; this.sudut.y = Math.min(1.35, Math.max(-0.12, this.sudut.y + y)); }
     dekat(s) { this.sudut.jauh = Math.min(240, Math.max(30, this.sudut.jauh * s)); }
     hadap(belakang) { this.sudut.x = belakang ? Math.PI + 0.42 : 0.42; this.sudut.y = 0.1; }
 
