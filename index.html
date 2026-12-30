@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sematin: pasang model Blockbench ke player</title>
+<meta name="description" content="Masukkan model, texture, dan animasi dari Blockbench. Sematin memasangnya ke badan player di addon Cosmetic Laughtale, langsung di browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4ece0">
+<meta property="og:title" content="Sematin"><meta property="og:description" content="Pasang model Blockbench ke badan player, tanpa menulis kode">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="huruf/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/gaya.css">
+</head>
+<body>
+<header class="atas">
+  <a class="merek" href="./"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a>
+  <nav>
+    <button type="button" class="tombol sepi" id="buka-isi" hidden><svg class="ik"><use href="ikon.svg#list"/></svg><span id="teks-isi">Isi addon</span></button>
+    <a class="tombol sepi" href="panduan.html"><svg class="ik"><use href="ikon.svg#book-open"/></svg>Panduan</a>
+  </nav>
+</header>
+<main>
+  <section class="panggung" aria-label="Pratinjau di badan player">
+    <canvas id="kanvas" tabindex="0" aria-label="Manekin 3D. Geser untuk memutar, gulir untuk mendekat"></canvas>
+    <p class="siap" id="siap">Menyiapkan manekin</p>
+    <div class="alat">
+      <div class="gerakan" id="gerakan" role="group" aria-label="Coba gerakan"></div>
+      <div class="kanan">
+        <button type="button" class="tombol kaca" id="balik"><svg class="ik"><use href="ikon.svg#flip-horizontal-2"/></svg><span>Lihat belakang</span></button>
+        <label class="tombol kaca"><svg class="ik"><use href="ikon.svg#image"/></svg><span>Pakai skin</span><input type="file" id="skin" accept="image/png"></label>
+      </div>
+    </div>
+  </section>
+  <section class="kerja" aria-label="Langkah pemasangan">
+    <div id="kepala"></div>
+    <div id="proses" class="proses" role="status" hidden><span></span><i><b></b></i></div>
+    <div id="pesan" role="alert"></div>
+    <ol id="langkah" class="langkah"></ol>
+    <p class="kaki">File diproses di browser ini saja, tidak dikirim ke mana pun</p>
+  </section>
+</main>
+<div id="lepas" class="lepas" hidden><p>Lepas di mana saja</p></div>
+<dialog id="isi" aria-label="Isi addon"></dialog>
+<input type="file" id="pilih" multiple hidden>
+<input type="file" id="pilih-folder" webkitdirectory hidden>
+<noscript><p class="siap">Sematin butuh JavaScript untuk bekerja.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

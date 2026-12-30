@@ -1,0 +1,208 @@
+// Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
+import assert from "node:assert/strict";
+import { Addon, periksa } from "../js/inti/addon.js";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js";
+import { bacaPng, kepalaPng, tulisPng } from "../js/inti/png.js";
+import { bacaJson, jadiId } from "../js/inti/json.js";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js";
+import { molang, nilai } from "../js/inti/molang.js";
+import { png, topi } from "./dasar.mjs";
+import { readFileSync } from "node:fs";
+
+const enk = (s) => new TextEncoder().encode(typeof s === "string" ? s : JSON.stringify(s));
+const berkas = (o) => Object.entries(o).map(([n, d]) => new Entri(n, { data: d instanceof Uint8Array ? d : enk(d) }));
+const P = await png();
+const BPID = "11111111-1111-4111-8111-111111111111", RPID = "22222222-2222-4222-8222-222222222222";
+function isiAddon(b = "Contoh-BP/", r = "Contoh-RP/") {
+    const slot = TEMPAT.map((t) => `aksesoris:${t.id}`);
+    return {
+        [`${b}manifest.json`]: { format_version: 2, header: { name: "x", uuid: BPID, version: [1, 0, 5], min_engine_version: [1, 26, 0] }, modules: [{ type: "data", uuid: "a", version: [1, 0, 5] }, { type: "script", entry: "scripts/main.js", uuid: "b", version: [1, 0, 5] }], dependencies: [{ uuid: RPID, version: [1, 0, 9] }, { module_name: "@minecraft/server", version: "2.13.0-beta" }] },
+        [`${b}scripts/main.js`]: 'import "./daftar.js";\n',
+        [`${b}scripts/daftar.js`]: `// Dibuat otomatis\nexport const SLOT = ${JSON.stringify(slot)};\nexport const TIER = [\n    {"id": "common", "nama": "Common", "warna": "§f"},\n];\nexport const DAFTAR = [\n    {"id": "aksesoris:syal", "nama": "Syal [merah]; bagus", "slot": "aksesoris:leher", "nomor": 1, "tier": "common", "elytra": false, "koleksi": "Reguler", "info": "", "harga": 2500, "mata": "koin", "dijual": true, "mulai": 0, "sampai": 0},\n];\n`,
+        [`${b}entities/player.json`]: { format_version: "1.26.0", "minecraft:entity": { description: { identifier: "minecraft:player", properties: Object.fromEntries(slot.map((s) => [s, { type: "int", range: [0, 255], default: 0, client_sync: true }])) }, components: { "minecraft:health": { value: 20 } } } },
+        [`${r}manifest.json`]: { format_version: 2, header: { name: "x", uuid: RPID, version: [1, 0, 9], min_engine_version: [1, 26, 0] }, modules: [{ type: "resources", uuid: "c", version: [1, 0, 9] }] },
+        [`${r}entity/player.entity.json`]: `\uFEFF// komentar\n{"format_version":"1.10.0","minecraft:client_entity":{"description":{"identifier":"minecraft:player","materials":{"default":"entity_alphatest"},"textures":{"syal":"textures/aksesoris/syal"},"geometry":{"syal":"geometry.aksesoris.syal"},"scripts":{"pre_animation":["variable.ada = 1.0;"],"animate":["root",]},"animations":{"root":"x"},"render_controllers":[{"controller.render.aksesoris.syal":"(query.property('aksesoris:leher') == 1)"}]}}}`,
+        [`${r}textures/aksesoris/syal.png`]: P, [`${r}textures/aksesoris/ikon/syal.png`]: P,
+    };
+}
+const zip = async (o) => ({ nama: "contoh.mcaddon", blob: await tulisZip(berkas(o)) });
+const buka = async (o = isiAddon()) => Addon.buka([await zip(o)]);
+const label = (x = {}) => ({ id: "topi_uji", nama: "Topi Uji", slot: "kepala", tier: "common", harga: 2500, mata: "koin", info: "", ...x });
+const barang = (x = {}, o = {}, l = {}) => ({ data: label(l), opsi: { tempat: "kepala", mode: "satu", geser: [0, 32, 0], skala: 1, putar: [0, 0, 0], bawaan: "", kapan: {}, ...o }, geo: muatGeo(topi())[0], anim: [], tekstur: P, ikon: P, bahan: "biasa", ...x });
+const lolos = (c) => assert.deepEqual(c.filter((x) => !x.ok), []);
+const gagal = (f, r) => assert.rejects(async () => f(), (e) => { assert.equal(e.name, "Galat", e.stack); assert.match(e.message, r); return true; });
+const A = (bones, x = {}) => muatAnim({ animations: { "animation.x.gerak": { loop: true, bones, ...x } } });
+
+const uji = {
+    async "alur lengkap: pasang, simpan, buka ulang, periksa"() {
+        const a = await buka(), h = await a.pasang(barang());
+        assert.equal(h.nomor, 1);
+        const s = await a.simpan(); lolos(await periksa(s.blob));
+        assert.deepEqual(s.versi, { bp: [1, 0, 6], rp: [1, 0, 10] });
+        const b = await Addon.buka([{ nama: "x.mcaddon", blob: s.blob }]);
+        assert.equal(b.daftar.length, 2); assert.equal(b.daftar[0].nama, "Syal [merah]; bagus");
+        assert.ok((await b.entri.get("Contoh-BP/entities/player.json").baca()).length > 0);
+        const j = bacaJson(new TextDecoder().decode(await b.entri.get("Contoh-BP/entities/player.json").baca()));
+        assert.equal(j["minecraft:entity"].components["minecraft:health"].value, 20);
+        const m = bacaJson(new TextDecoder().decode(await b.entri.get("Contoh-BP/manifest.json").baca()));
+        assert.deepEqual(m.dependencies[0].version, [1, 0, 10]); assert.equal(m.dependencies[1].version, "2.13.0-beta");
+    },
+    async "nomor barang lama tidak bergeser, dan hapus tidak mengubah yang lain"() {
+        const a = await buka();
+        for (const n of ["satu", "dua", "tiga"]) await a.pasang(barang({}, {}, { id: n, nama: n }));
+        assert.deepEqual(a.daftar.slice(1).map((d) => d.nomor), [1, 2, 3]);
+        await a.hapus("dua"); assert.deepEqual(a.daftar.slice(1).map((d) => d.nomor), [1, 3]);
+        assert.equal((await a.pasang(barang({}, {}, { id: "empat", nama: "empat" }))).nomor, 4);
+        lolos(await periksa((await a.simpan()).blob));
+        await gagal(() => a.hapus("syal"), /Hanya barang/);
+    },
+    async "sunting memakai nomor yang sama, pindah tempat memakai nomor baru, ganti kode bersih"() {
+        const a = await buka(); await a.pasang(barang()); await a.pasang(barang({}, {}, { id: "topi_uji_dua", nama: "Dua" }));
+        await a.pasang(barang({ anim: A({ topi: { rotation: [0, 5, 0] } }) }), "topi_uji");
+        assert.equal(a.daftar.find((d) => d.id === "aksesoris:topi_uji").nomor, 1);
+        await a.pasang(barang({}, { tempat: "bahu" }, { slot: "bahu", id: "burung", nama: "Burung" }), "topi_uji");
+        assert.ok(!JSON.stringify(a.entitas).includes('"topi_uji"')); assert.ok(a.entitas.textures.topi_uji_dua);
+        assert.ok(a.entitas.animations.topi_uji_dua_letak);
+        lolos(await periksa((await a.simpan()).blob));
+    },
+    async "gagal di tengah tidak meninggalkan sisa"() {
+        const a = await buka(), awal = JSON.stringify(a.entitas), n = a.entri.size;
+        await gagal(() => a.pasang(barang({ ikon: enk("bukan png") })), /PNG/);
+        await gagal(() => a.pasang(barang({}, {}, { id: "syal", nama: "Syal" })), /Sudah ada/);
+        assert.equal(JSON.stringify(a.entitas), awal); assert.equal(a.entri.size, n); assert.equal(a.daftar.length, 1);
+    },
+    async "tempat penuh ditolak"() {
+        const o = isiAddon(); o["Contoh-BP/entities/player.json"]["minecraft:entity"].description.properties["aksesoris:kepala"].range = [0, 1];
+        const a = await buka(o); await a.pasang(barang());
+        await gagal(() => a.pasang(barang({}, {}, { id: "lain", nama: "Lain" })), /penuh/);
+    },
+    async "memindahkan barang ke addon yang lebih baru"() {
+        const a = await buka(); await a.pasang(barang({ anim: A({ topi: { rotation: [0, 5, 0] } }), bahan: "nyala" })); const lama = await Addon.buka([{ nama: "l.mcaddon", blob: (await a.simpan()).blob }]);
+        const o = isiAddon(); o["Contoh-BP/scripts/daftar.js"] = o["Contoh-BP/scripts/daftar.js"].replace("];\n", "];\n// rilis baru\n");
+        const b = await buka(o); assert.deepEqual((await b.pindahkan(lama)).masuk, ["Topi Uji"]);
+        assert.equal((await b.pindahkan(lama)).lewat[0].sebab, "sudah ada"); lolos(await periksa((await b.simpan()).blob));
+    },
+    async "batal mengembalikan keadaan"() {
+        const a = await buka(), p = a.potret(), e = [...a.entri], d = [...a.disentuh]; await a.pasang(barang()); a.pulihkan(p, e, d);
+        assert.equal(a.daftar.length, 1); assert.ok(!a.entitas.textures.topi_uji); await a.pasang(barang()); lolos(await periksa((await a.simpan()).blob));
+    },
+    async "ubah label barang bawaan"() {
+        const a = await buka(); await a.ubahLabel("syal", { nama: 'Syal "Biru"', tier: "common", harga: 10, mata: "gem", info: "", dijual: false });
+        const b = await Addon.buka([{ nama: "x.zip", blob: (await a.simpan()).blob }]); assert.equal(b.daftar[0].nama, 'Syal "Biru"'); assert.equal(b.daftar[0].dijual, false);
+    },
+    async "bentuk addon: dua mcpack, mcpack di dalam mcaddon, folder proyek"() {
+        const o = isiAddon("", ""), f = isiAddon();
+        const pilih = (a) => Object.fromEntries(Object.entries(f).filter(([n]) => n.startsWith(a)).map(([n, d]) => [n.slice(a.length), d]));
+        const bp = await tulisZip(berkas(pilih("Contoh-BP/"))), rp = await tulisZip(berkas(pilih("Contoh-RP/"))); assert.ok(o);
+        let a = await Addon.buka([{ nama: "a.mcpack", blob: bp }, { nama: "b.mcpack", blob: rp }]); await a.pasang(barang()); lolos(await periksa((await a.simpan()).blob));
+        const dalam = berkas({ "bp.mcpack": new Uint8Array(await bp.arrayBuffer()), "rp.mcpack": new Uint8Array(await rp.arrayBuffer()) });
+        a = await Addon.buka([{ nama: "c.mcaddon", blob: await tulisZip(dalam) }]); await a.pasang(barang()); lolos(await periksa((await a.simpan()).blob));
+        const folder = Object.entries({ ...isiAddon("proyek/src/BP/", "proyek/src/RP/"), "proyek/build.py": "x", "proyek/.git/config": "rahasia" }).map(([nama, d]) => ({ nama, blob: new Blob([d instanceof Uint8Array ? d : enk(d)]) }));
+        a = await Addon.buka(folder); await a.pasang(barang()); const s = await a.simpan(); lolos(await periksa(s.blob));
+        assert.ok((await bukaZip(s.blob)).every((e) => /^Cosmetic-Laughtale-[BR]P\//.test(e.nama)));
+        await gagal(() => Addon.buka([{ nama: "a.mcpack", blob: bp }]), /RP/); await gagal(() => Addon.buka([{ nama: "b.mcpack", blob: rp }]), /BP/);
+    },
+    async "addon yang salah ditolak dengan jelas"() {
+        await gagal(async () => Addon.buka([await zip({ "a.txt": "x" })]), /manifest/);
+        await gagal(async () => Addon.buka([await zip({ "manifest.json": { header: {}, modules: [{ type: "resources" }] } })]), /addon lain/);
+        await gagal(() => Addon.buka([{ nama: "x.mcaddon", blob: new Blob([]) }]), /kosong/);
+        await gagal(() => Addon.buka([{ nama: "x.mcaddon", blob: new Blob([new Uint8Array(5000)]) }]), /utuh/);
+        const z = new Uint8Array(await (await zip(isiAddon())).blob.arrayBuffer());
+        await gagal(() => Addon.buka([{ nama: "x.mcaddon", blob: new Blob([z.slice(0, z.length - 300)]) }]), /utuh|rusak/);
+    },
+    "jalur zip berbahaya ditolak"() { assert.equal(rapiJalur("../../a"), ""); assert.equal(rapiJalur("a\\b\\c.json"), "a/b/c.json"); assert.equal(rapiJalur("/a/./b"), "a/b"); },
+    async "zip bom tidak menghabiskan memori"() {
+        const e = berkas({ "a.txt": new Uint8Array(1e6) }), b = await tulisZip(e), [x] = await bukaZip(b); x.usize = 10; await gagal(() => x.baca(), /besar/);
+    },
+    async "png: semua jenis dan bolak-balik"() {
+        const px = new Uint8Array(16).map((_, i) => i * 15), g = await bacaPng(await tulisPng(2, 2, px)); assert.deepEqual([...g.px], [...px]);
+        assert.throws(() => kepalaPng(enk("x")), /PNG/); await gagal(() => bacaPng(P.slice(0, 60)), /rusak|terpotong/);
+    },
+    "json: komentar, BOM, koma lebih, dan pesan rusak"() {
+        assert.deepEqual(bacaJson('\uFEFF{"a":"//x,]", /* y */ "b":[1,2,],}\r\n'), { a: "//x,]", b: [1, 2] });
+        assert.throws(() => bacaJson('{"a":\n\n oops}', "topi.json"), /topi\.json rusak/); assert.throws(() => bacaJson("  "), /kosong/);
+        assert.equal(jadiId("Topi Jerami Élite! 2"), "topi_jerami_elite_2"); assert.equal(jadiId("99 Naga"), "b_99_naga"); assert.equal(jadiId("帽子"), "");
+    },
+    "geometry gaya lama, turunan, dan beberapa sekaligus"() {
+        const g = muatGeo({ format_version: "1.8.0", "geometry.a": { texturewidth: 32, textureheight: 32, bones: [{ name: "x", pivot: [0, 0, 0], cubes: [{ origin: [0, 0, 0], size: [1, 1, 1], uv: [0, 0] }] }] }, "geometry.b:geometry.a": { bones: [{ name: "y", pivot: [0, 0, 0], cubes: [{ origin: [0, 0, 0], size: [2, 2, 2], uv: [0, 0] }] }] } });
+        assert.equal(g.length, 2); assert.equal(g[1].bones.length, 2); assert.equal(g[1].tw, 32); assert.throws(() => muatGeo({ "minecraft:geometry": [] }), /kosong/);
+    },
+    "UV kotak sama dengan Blockbench"() {
+        const u = muatGeo(topi())[0].bones[0].cubes; assert.deepEqual(u[0].uv.up, { uv: [10, 0], uv_size: [10, 10] }); assert.deepEqual(u[0].uv.down, { uv: [20, 10], uv_size: [10, -10] }); assert.deepEqual(u[1].uv.north, { uv: [12, 18], uv_size: [-6, 4] });
+    },
+    "badan acuan dibuang, barangnya tetap"() {
+        const t = muatBB(JSON.parse(readFileSync(new URL("../berkas/template-sematin.bbmodel", import.meta.url)))); assert.throws(() => telaah(t.geo), /badan player/);
+        const g = muatGeo({ "minecraft:geometry": [{ description: { identifier: "geometry.x", texture_width: 64, texture_height: 64 }, bones: [...KOTAK.map(([n, origin, size]) => ({ name: n, pivot: n === "head" || n === "body" ? [0, 24, 0] : [5, 22, 0], cubes: [{ origin, size, uv: [0, 0] }] })), { name: "tanduk", parent: "head", pivot: [0, 32, 0], cubes: [{ origin: [-3, 32, 0], size: [1, 4, 1], uv: [0, 0] }] }] }] })[0];
+        const k = telaah(g); assert.equal(k.kerangka, true); assert.deepEqual(k.jangkar, ["head"]); assert.equal(k.tempat, "kepala"); assert.equal(k.dibuang, 6);
+        const b = susun(g, [], { id: "tanduk", tempat: "kepala", mode: "sesuai" }).geo["minecraft:geometry"][0].bones; assert.equal(b.flatMap((x) => x.cubes ?? []).length, 1); assert.equal(b.find((x) => x.name === "tanduk").parent, "head");
+    },
+    "helm berukuran persis kepala tidak ikut terbuang"() {
+        const g = muatGeo({ "minecraft:geometry": [{ description: { identifier: "geometry.helm", texture_width: 64, texture_height: 64 }, bones: [{ name: "head", pivot: [0, 24, 0], cubes: [{ origin: [-4, 24, -4], size: [8, 8, 8], inflate: 1, uv: [0, 0] }] }] }] })[0]; assert.equal(telaah(g).kubus, 1);
+    },
+    "nama tulang tidak pernah bentrok dengan badan player"() {
+        const g = muatGeo({ "minecraft:geometry": [{ description: { identifier: "geometry.kucing", texture_width: 64, texture_height: 64 }, bones: [["body", null], ["head", "body"], ["leftArm", "body"], ["Left Arm", "body"], ["cape", "body"]].map(([name, parent]) => ({ name, ...(parent ? { parent } : {}), pivot: [0, 2, 0], cubes: [{ origin: [0, 0, 0], size: [2, 2, 2], uv: [0, 0] }] })) }] })[0];
+        assert.equal(telaah(g).kerangka, false);
+        const h = susun(g, A({ head: { rotation: [10, 0, 0] }, "Left Arm": { rotation: [0, 0, 9] } }), { id: "kucing", tempat: "bahu", mode: "satu", geser: [0, 24, 0] });
+        const n = h.geo["minecraft:geometry"][0].bones.map((b) => b.name); assert.equal(new Set(n).size, n.length); assert.deepEqual(Object.keys(h.animasi.animations["animation.aksesoris.kucing.gerak"].bones), ["kucing_head", "kucing_left_arm"]);
+    },
+    "sepasang sepatu dibelah ke dua kaki, satu sepatu ke satu kaki"() {
+        const g = (c) => muatGeo({ "minecraft:geometry": [{ description: { identifier: "geometry.sepatu", texture_width: 64, texture_height: 64 }, bones: [{ name: "s", pivot: [0, 0, 0], cubes: c }] }] })[0], k = (x) => ({ origin: [x, 0, -3], size: [4.4, 3, 6], uv: [0, 0] });
+        const w = (x) => { const y = g(x), h = susun(y, [], { id: "sepatu", tempat: "kaki", mode: "satu", geser: letakOtomatis(y, "kaki") }); return h.geo["minecraft:geometry"][0].bones.filter((b) => /Leg$/.test(b.parent ?? "")).map((b) => b.parent).sort(); };
+        assert.deepEqual(w([k(-0.2), k(-4.2)]), ["leftLeg", "rightLeg"]); assert.deepEqual(w([k(-2.2)]), ["leftLeg"]);
+    },
+    "model di titik nol dipindah, yang sudah pas dibiarkan"() {
+        const g = muatGeo(topi())[0]; assert.deepEqual(letakOtomatis(g, "kepala"), [0, 31, 0]);
+        for (const b of g.bones) for (const c of b.cubes) c.origin[1] += 30; assert.deepEqual(letakOtomatis(g, "kepala"), [0, 0, 0]); assert.deepEqual(letakOtomatis(g, "kepala", true), [0, 1, 0]);
+        for (const t of TEMPAT) { const h = susun(muatGeo(topi())[0], [], { id: "x", tempat: t.id, mode: "satu", geser: letakOtomatis(muatGeo(topi())[0], t.id) }); assert.ok(h.geo["minecraft:geometry"][0].bones.length > 5, t.id); }
+    },
+    "ukuran ikut mengubah animasi, bukan texture"() {
+        const h = susun(muatGeo(topi())[0], A({ topi: { position: { "0.0": [0, 1, 0], 1: { pre: [0, "math.sin(1)", 0], post: [0, 2, 0], lerp_mode: "catmullrom" } } } }), { id: "x", tempat: "kepala", mode: "satu", skala: 2 });
+        assert.deepEqual(h.animasi.animations["animation.aksesoris.x.gerak"].bones.x_topi.position, { "0.0": [0, 2, 0], "1.0": { pre: [0, "(math.sin(1)) * 2", 0], post: [0, 4, 0], lerp_mode: "catmullrom" } });
+        assert.equal(h.animasi.animations["animation.aksesoris.x.gerak"].animation_length, 1);
+    },
+    async "animasi bermasalah diberi tahu, bukan merusak"() {
+        const g = muatGeo(topi())[0], s = (a, k) => susun(g, a, { id: "x", tempat: "kepala", mode: "satu", kapan: k }).catatan.map((c) => c.teks).join("\n");
+        assert.match(s(A({ hilang: { rotation: [1, 0, 0] } })), /tidak ada di model/);
+        assert.match(s(A({ topi: { rotation: { "0.0": { vector: [0, 0, 0], easing: "easeInSine" } } } })), /GeckoLib/);
+        assert.match(s(A({ topi: { rotation: [0, 0, 0] } }, { particle_effects: { "0.0": { effect: "x" } }, override_previous_animation: true })), /Partikel/);
+        const h = susun(g, A({ topi: { rotation: [0, 0, 0] } }, { override_previous_animation: true }), { id: "x", tempat: "kepala" }); assert.ok(!JSON.stringify(h.animasi).includes("override"));
+        const a = await buka(), p = await a.pasang(barang({ anim: A({ topi: { rotation: ["variable.asing + v.ada", 0, 0] } }) })); assert.match(p.catatan.map((c) => c.teks).join(), /variable\.asing/); assert.doesNotMatch(p.catatan.map((c) => c.teks).join(), /variable\.ada/);
+        assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
+    },
+    async "semua waktu main animasi menghasilkan addon yang lolos"() {
+        const { KAPAN } = await import("../js/inti/tetapan.js"), a = await buka(), anim = [], kapan = {};
+        for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
+        await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
+        assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);
+        assert.deepEqual(["idle", "walk", "attack", "x"].map((n) => tebakKapan(`animation.a.${n}`, 4)), ["diam", "jalan", "pukul", "selalu"]); assert.equal(tebakKapan("animation.a.idle", 1), "selalu");
+    },
+    async "isian yang salah ditandai"() {
+        const a = await buka(), b = (x) => a.cekIsian(label(x)).map((m) => m.bidang).join();
+        assert.equal(b({}), ""); assert.equal(b({ nama: " " }), "nama"); assert.equal(b({ harga: 0 }), "harga"); assert.equal(b({ harga: 1.5 }), "harga"); assert.equal(b({ harga: NaN }), "harga"); assert.equal(b({ mata: "gratis", harga: 0 }), "");
+        assert.equal(b({ tier: "", koleksi: "" }), "koleksi"); assert.equal(b({ tier: "", koleksi: "Common" }), "koleksi"); assert.equal(b({ tier: "", koleksi: "Lebaran", mulai: 5, sampai: 3 }), "sampai"); assert.equal(b({ slot: "senjata" }), "slot");
+    },
+    async "nama berisi tanda kutip dan baris baru tidak merusak script"() {
+        const a = await buka(); await a.pasang(barang({}, {}, { nama: 'Topi "A" \\ ];', info: "baris\nbaru `${x}`" })); const s = await a.simpan(); lolos(await periksa(s.blob));
+        const b = await Addon.buka([{ nama: "x.mcaddon", blob: s.blob }]), js = new TextDecoder().decode(await b.entri.get("Contoh-BP/scripts/daftar.js").baca());
+        const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`); assert.equal(m.DAFTAR[1].info, "baris\nbaru `${x}`"); assert.equal(m.DAFTAR[1].nama, 'Topi "A" \\ ];');
+    },
+    "molang"() {
+        const k = { q: { anim_time: 0.5, is_x: 1 }, v: {} }, m = (s) => molang(s)(k);
+        assert.equal(m("math.sin(query.anim_time * 180) * 10"), 10); assert.equal(m("query.is_x ? 3 : 4"), 3); assert.equal(m("!q.is_x || 2 > 1 && 1 == 1"), 1); assert.equal(m("v.a = 2; return v.a * -3;"), -6); assert.equal(m("query.tak_ada('x', 1) + 1"), 1); assert.equal(m("((rusak"), 0); assert.equal(m("math.lerp(0, 10, .25)"), 2.5);
+        assert.deepEqual(nilai({ "0.0": [0, 0, 0], "1.0": [10, 0, 0] }, 0.5, k), [5, 0, 0]);
+    },
+    async "contoh bawaan tidak punya masalah"() {
+        const r = (n) => readFileSync(new URL(`../berkas/contoh.${n}`, import.meta.url)), g = muatGeo(JSON.parse(r("geo.json")))[0], anim = muatAnim(JSON.parse(r("animation.json"))); assert.equal(uvKeluar(g), 0);
+        const a = await buka(), h = await a.pasang(barang({ geo: g, anim, tekstur: new Uint8Array(r("png")) }, { kapan: Object.fromEntries(anim.map((x) => [x.nama, tebakKapan(x.nama, 3)])) })); assert.deepEqual(h.catatan, []); lolos(await periksa((await a.simpan()).blob));
+    },
+    async "proyek besar: 8.000 file dan model 5.000 kubus"() {
+        const o = isiAddon(), isi = new Uint8Array(4000).map((_, i) => (i * 31) & 255); for (let i = 0; i < 8000; i++) o[`Contoh-RP/textures/banyak/${i}.png`] = isi;
+        const g = muatGeo({ "minecraft:geometry": [{ description: { identifier: "geometry.g", texture_width: 64, texture_height: 64 }, bones: Array.from({ length: 50 }, (_, b) => ({ name: `b${b}`, ...(b ? { parent: `b${b - 1}` } : {}), pivot: [0, b, 0], cubes: Array.from({ length: 100 }, (_, i) => ({ origin: [i % 10, b, i / 10 | 0], size: [1, 1, 1], uv: [0, 0] })) })) }] })[0];
+        const z = await zip(o), t = performance.now(), a = await Addon.buka([z]); await a.pasang(barang({ geo: g })); const s = await a.simpan(); lolos(await periksa(s.blob)); const d = performance.now() - t; assert.ok(d < 15000, `${d} ms`); console.log(`     ${Math.round(d)} ms untuk ${(s.blob.size / 1e6).toFixed(0)} MB`);
+    },
+};
+let rusak = 0;
+for (const [n, f] of Object.entries(uji)) { try { await f(); console.log(`ok   ${n}`); } catch (e) { rusak++; console.log(`GAGAL ${n}\n${e.stack}`); } }
+console.log(`${Object.keys(uji).length - rusak} dari ${Object.keys(uji).length} lolos`);
+process.exit(rusak ? 1 : 0);

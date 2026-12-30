@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Sematin</title><meta name="description" content="Dari model di Blockbench sampai dipakai di Minecraft">
+<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css">
+</head>
+<body>
+<header class="atas"><a class="merek" href="./"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a><nav><a class="tombol sepi" href="./">Kembali memasang</a></nav></header>
+<main class="panduan">
+<h1>Dari Blockbench sampai dipakai di Minecraft</h1>
+<p>Kamu cukup bisa membuat model. Sisanya diurus Sematin.</p>
+
+<h2>1. Buat modelnya</h2>
+<ol>
+<li>Buka template di Blockbench. Isinya badan player sebagai acuan, dengan tulang <code>head</code>, <code>body</code>, tangan, dan kaki.</li>
+<li>Taruh kubusmu di dalam tulang yang sesuai. Topi di <code>head</code>, tas di <code>body</code>.</li>
+<li>Bagian yang mau digerakkan diberi tulang sendiri di dalamnya, dengan titik putar di engselnya.</li>
+</ol>
+<p>Badan acuannya tidak perlu dihapus. Sematin membuangnya sendiri. Tanpa template pun bisa: model yang dibuat di titik nol akan dipindahkan ke tempatnya.</p>
+<a class="tombol" href="berkas/template-sematin.bbmodel" download>Unduh template</a>
+
+<h2>2. Ekspor</h2>
+<table>
+<tr><th>Yang diekspor</th><th>Di Blockbench</th></tr>
+<tr><td>Model <code>.geo.json</code></td><td>File, Export, Export Bedrock Geometry</td></tr>
+<tr><td>Texture <code>.png</code></td><td>Klik kanan texture, Save As</td></tr>
+<tr><td>Animasi <code>.animation.json</code></td><td>Tab Animate, menu Animation, Export Animations</td></tr>
+</table>
+<p>Beri nama yang sama, misalnya <code>topi.geo.json</code>, <code>topi.png</code>, dan <code>topi.animation.json</code>. Kalau memasukkan banyak model sekaligus, pasangannya dicocokkan dari nama itu.</p>
+
+<h2>3. Pasang di Sematin</h2>
+<ol>
+<li>Tarik semua file tadi ke halaman utama, bersama <code>cosmetic_laughtale.mcaddon</code> yang terbaru.</li>
+<li>Pilih dipakai di mana, geser sampai pas di manekin.</li>
+<li>Pilih kapan tiap animasi main: selalu, saat jalan, saat memukul, saat kena pukul, dan lainnya.</li>
+<li>Isi nama, tier, dan harga. Ikon toko dipotret otomatis.</li>
+<li>Tekan <b>Pasang ke addon</b>, lalu <b>Unduh addon</b>.</li>
+</ol>
+
+<h2>4. Pasang di Minecraft</h2>
+<ol>
+<li>Tutup Minecraft, lalu buka file <code>.mcaddon</code> yang diunduh.</li>
+<li>Buka pengaturan dunia, aktifkan BP dan RP versi baru. Cosmetic Laughtale memakai Beta APIs, jadi eksperimen itu harus menyala.</li>
+<li>Masuk, ketik <code>/cosmetic</code>. Player dengan tag <code>admin</code> bisa memakai semua barang tanpa membeli.</li>
+</ol>
+
+<h2 id="server">5. Pasang di server</h2>
+<ol>
+<li>Matikan server dan cadangkan folder pack yang lama.</li>
+<li>Ubah akhiran <code>.mcaddon</code> menjadi <code>.zip</code>, lalu ekstrak. Isinya folder BP dan RP.</li>
+<li>Ganti isi folder pack di <code>behavior_packs</code> dan <code>resource_packs</code> dengan yang baru.</li>
+<li>Samakan nomor versi di <code>world_behavior_packs.json</code> dan <code>world_resource_packs.json</code> dalam folder dunia. Angkanya ada di langkah terakhir Sematin, bagian Rincian.</li>
+<li>Nyalakan server.</li>
+</ol>
+
+<h2>Kalau addon-nya diperbarui orang lain</h2>
+<p>Addon versi baru dari orang lain belum berisi barangmu. Buka addon baru itu di Sematin, tekan <b>Isi addon</b>, lalu <b>Ambil barang dari addon lama</b>. Pilih addon terakhir yang kamu unduh, semua barangmu dipasang ulang.</p>
+<p>Barang dari Sematin tidak ikut masuk ke proyek sumber yang dibangun dengan <code>build.py</code>. Setelah proyek itu dibangun ulang, lakukan langkah yang sama.</p>
+
+<h2>Kalau ada yang aneh</h2>
+<table>
+<tr><th>Yang terlihat</th><th>Penyebab dan obatnya</th></tr>
+<tr><td>Barang tidak muncul di toko</td><td>Versi lama masih aktif. Cek nomor versi pack di pengaturan dunia</td></tr>
+<tr><td>Barang tidak terlihat di badan</td><td>Ada pack lain yang mengubah file player dan posisinya di atas. Naikkan Cosmetic Laughtale ke paling atas</td></tr>
+<tr><td>Warnanya bergeser</td><td>Ukuran texture di Blockbench berbeda dengan PNG-nya. Samakan, lalu ekspor lagi</td></tr>
+<tr><td>Bagian model hilang</td><td>Bagian itu memakai mesh. Bedrock hanya bisa kubus</td></tr>
+<tr><td>Animasi tidak main</td><td>Nama tulang di animasi berbeda dengan di model. Ekspor keduanya dari proyek yang sama</td></tr>
+<tr><td>Salah pasang</td><td>Buka addon-nya lagi, tekan Isi addon, lalu Sunting atau Hapus</td></tr>
+</table>
+
+<h2>Batasnya</h2>
+<ul>
+<li>Sematin bekerja untuk addon Cosmetic Laughtale, bukan sembarang addon.</li>
+<li>Partikel, suara, dan senjata khusus belum bisa dipasang dari sini.</li>
+<li>Manekin mendekati gerakan di game, tapi tidak persis sama. Selalu coba di dunia uji sebelum dipasang ke server.</li>
+</ul>
+</main>
+</body>
+</html>

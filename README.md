@@ -1,0 +1,32 @@
+# Sematin
+
+Memasang model Blockbench ke badan player di addon Cosmetic Laughtale, langsung di browser. Tidak perlu menulis kode.
+
+**Buka: https://zeonplay.github.io/sematin/** ([panduan](https://zeonplay.github.io/sematin/panduan.html))
+
+Masukkan `.geo.json` (atau `.bbmodel`), `.png`, `.animation.json`, dan `cosmetic_laughtale.mcaddon`. Pilih dipakai di mana, kapan animasinya main, nama, dan harganya. Hasilnya `.mcaddon` yang siap dibuka di Minecraft.
+
+Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Addon-nya sendiri tidak ada di repo ini.
+
+## Isi
+
+| Folder | Isi |
+|---|---|
+| `js/inti/` | Mesin: zip, PNG, geometry, animasi, pendaftaran, pemeriksaan hasil |
+| `js/pekerja.js` | Web Worker yang menjalankan mesin |
+| `js/panggung.js` | Manekin 3D, dimuat belakangan |
+| `js/app.js` | Tampilan |
+| `uji/` | Uji skenario dengan addon tiruan |
+
+## Mengembangkan
+
+Tidak ada proses build. Jalankan server statis apa saja di folder ini, misalnya `python3 -m http.server`.
+
+```sh
+node uji/uji.mjs            # uji mesin, butuh Node 22 ke atas
+node uji/buat_berkas.mjs    # buat ulang contoh dan template
+```
+
+Memakai [three.js](https://threejs.org) (MIT), [Lucide](https://lucide.dev) (ISC), Figtree dan Bricolage Grotesque (OFL). Lisensinya ada di `pustaka/` dan `huruf/`. Arah desain mengikuti [unslop](https://x.com/heydamir) oleh Damir Sokolovsky (CC BY 4.0).
+
+Bukan produk resmi Minecraft, dan tidak terkait dengan Mojang atau Microsoft.
