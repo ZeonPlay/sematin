@@ -1,9 +1,9 @@
 // Tampilan. Semua pekerjaan berat dititipkan ke pekerja.js, manekin dimuat belakangan.
-import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=2c90ab85";
-import { jadiId } from "./inti/json.js?v=2c90ab85";
-import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=2c90ab85";
-import { bacaPng } from "./inti/png.js?v=2c90ab85";
-import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=2c90ab85";
+import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=cd3c657a";
+import { jadiId } from "./inti/json.js?v=cd3c657a";
+import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=cd3c657a";
+import { bacaPng } from "./inti/png.js?v=cd3c657a";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=cd3c657a";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -22,7 +22,7 @@ async function berkas(n) {
     if (SATU) return new Blob([Uint8Array.from(atob(SATU.berkas[n]), (c) => c.charCodeAt(0))]);
     const r = await fetch(`berkas/${n}`); if (!r.ok) throw new Error("Contohnya gagal dimuat, coba muat ulang halaman ini"); return r.blob();
 }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=2c90ab85#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=cd3c657a#${n}`); s.append(u); return s; }
 const tombol = (teks, onclick, kelas = "", ikon) => el("button", { type: "button", className: `tombol ${kelas}`, onclick }, ikon && ik(ikon), teks);
 const ribu = (n) => Number(n).toLocaleString("id-ID");
 const versiTeks = (v) => Array.isArray(v) ? v.join(".") : String(v);
@@ -38,7 +38,7 @@ const kini = () => S.barang[S.aktif];
 let nomor = 0, pekerja;
 const tunggu = new Map();
 function nyalakan() {
-    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=2c90ab85", import.meta.url), { type: "module" });
+    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=cd3c657a", import.meta.url), { type: "module" });
     pekerja.onmessage = ({ data: d }) => {
         const t = tunggu.get(d.n); if (!t) return;
         if (d.lapor) return proses(...d.lapor);
@@ -73,7 +73,7 @@ const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
     await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
-        const { Panggung } = await import("./panggung.js?v=2c90ab85");
+        const { Panggung } = await import("./panggung.js?v=cd3c657a");
         panggung = new Panggung($("#kanvas")); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;
     } catch (e) { console.error(e); gagalPanggung = true; $("#siap").textContent = "Manekin 3D tidak bisa tampil di browser ini. Pemasangan tetap bisa dilanjutkan."; }
 })();
@@ -325,12 +325,24 @@ function buangBarang(b) { S.barang.splice(S.barang.indexOf(b), 1); S.aktif = Mat
 
 function langkahTempat(b) {
     const ganti = (v) => { b.skala = 1; b.dasar = v; b.geser = [0, 0, 0]; b.putar = [0, 0, 0]; ubah(b); gambar(); perbarui(true); };
-    const luncur = (nama, min, max, step, baca, tulis, satuan = "") => {
-        const r = el("input", { type: "range", min, max, step, value: baca(), "aria-label": nama }), n = el("input", { type: "number", min, max, step, value: baca(), "aria-label": `${nama}, angka` });
-        const set = (v, dari) => { if (!Number.isFinite(v)) return; v = Math.min(max, Math.max(min, v)); tulis(v); if (dari !== r) r.value = v; if (dari !== n) n.value = v; ubah(b); perbarui(); };
-        r.oninput = () => set(r.valueAsNumber, r); n.oninput = () => set(n.valueAsNumber, n); n.onblur = () => { n.value = baca(); };
-        return el("div", { className: "geser", title: satuan }, el("span", {}, nama), r, n);
+    /** Slider yang berhenti di kelipatan kunci saat digeser. Tombol, panah keyboard, dan Shift memakai langkah halus; angka yang diketik dipakai apa adanya. */
+    const luncur = (nama, [min, max, kunci, halus, tanda, awal], baca, tulis) => {
+        const r = el("input", { type: "range", min, max, step: halus, value: baca(), "aria-label": nama }), n = el("input", { type: "number", min, max, step: halus, value: baca(), "aria-label": `${nama}, angka` });
+        const set = (v, dari) => { if (!Number.isFinite(v)) return; v = Math.min(max, Math.max(min, Math.round(v * 100) / 100)); r.value = v; if (dari !== n) n.value = v; if (v === baca()) return; tulis(v); ubah(b); perbarui(); };
+        let digeser = false;
+        r.onpointerdown = (e) => { digeser = true; r.dataset.halus = e.shiftKey ? "1" : ""; }; r.onpointermove = (e) => { r.dataset.halus = e.shiftKey ? "1" : ""; }; r.onchange = r.onpointerup = r.onpointercancel = r.onkeydown = () => { digeser = false; };
+        r.oninput = () => set(digeser && !r.dataset.halus ? Math.round(r.valueAsNumber / kunci) * kunci : r.valueAsNumber);
+        n.oninput = () => set(n.valueAsNumber, n); n.onblur = () => { n.value = baca(); };
+        const langkah = (arah, ikon, teks) => {
+            let jam, sudah = false; const maju = () => set(baca() + arah * halus), lepas = () => clearTimeout(jam);
+            const ulang = () => { if (!t.isConnected) return; sudah = true; maju(); jam = setTimeout(ulang, 70); };
+            const t = el("button", { type: "button", "aria-label": `${nama}, ${teks} ${String(halus).replace(".", ",")}`, onpointerdown: () => { sudah = false; lepas(); jam = setTimeout(ulang, 400); }, onpointerup: lepas, onpointerleave: lepas, onpointercancel: lepas, onclick: () => { if (!sudah) maju(); sudah = false; } }, ik(ikon));
+            return t;
+        };
+        const skala = el("div", { className: "skala", "aria-hidden": "true" }, tanda.map((x) => { const e = el("span", { className: x === awal ? "awal" : "" }, String(x).replace("-", "\u2212")); e.style.setProperty("--di", (x - min) / (max - min)); return e; }));
+        return el("div", { className: "geser" }, el("span", { className: "nama" }, nama), el("div", { className: "angka" }, langkah(-1, "minus", "kurangi"), n, langkah(1, "plus", "tambah")), el("div", { className: "jalur" }, r, skala));
     };
+    const JARAK = [-16, 16, 1, 0.25, [-16, -8, 0, 8, 16], 0], PERSEN = [10, 400, 10, 1, [10, 100, 200, 300, 400], 100], DERAJAT = [-180, 180, 15, 1, [-180, -90, 0, 90, 180], 0];
     const slot = S.addon?.slot, tempat = TEMPAT.filter((t) => !slot || slot.includes(t.id));
     return [
         el("div", { className: "pilihan", role: "group", "aria-label": "Tempat pakai" }, tempat.map((t) => el("button", { type: "button", "aria-pressed": String(t.id === b.tempat), onclick: () => aman(async () => {
@@ -339,12 +351,12 @@ function langkahTempat(b) {
             b.mode = b.telaah.kerangka && cocok ? "sesuai" : "satu";
             hadap(BELAKANG.includes(t.id)); ganti(b.mode === "sesuai" ? [0, 0, 0] : await kerja("letak", { geo: b.geo[b.pilihGeo], tempat: t.id }));
         }) }, el("b", {}, t.nama), el("span", {}, t.ket)))),
-        el("div", { className: "isian" }, el("p", { className: "sub" }, "Geser sampai pas"),
-            luncur("Naik turun", -16, 16, 0.25, () => b.geser[1], (v) => { b.geser[1] = v; }), luncur("Maju mundur", -16, 16, 0.25, () => b.geser[2], (v) => { b.geser[2] = v; }), luncur("Samping", -16, 16, 0.25, () => b.geser[0], (v) => { b.geser[0] = v; }),
-            luncur("Ukuran %", 10, 400, 5, () => Math.round(b.skala * 100), (v) => { b.skala = v / 100; }),
+        el("div", { className: "isian" }, el("p", { className: "sub" }, "Geser sampai pas"), el("p", { className: "ket" }, "Slider berhenti di angka bulat. Untuk geseran halus tekan \u2212 dan +, atau ketik angkanya."),
+            luncur("Naik turun", JARAK, () => b.geser[1], (v) => { b.geser[1] = v; }), luncur("Maju mundur", JARAK, () => b.geser[2], (v) => { b.geser[2] = v; }), luncur("Samping", JARAK, () => b.geser[0], (v) => { b.geser[0] = v; }),
+            luncur("Ukuran %", PERSEN, () => Math.round(b.skala * 1000) / 10, (v) => { b.skala = v / 100; }),
             el("div", { className: "lanjut", style: "margin-top:4px" }, tombol("Pas otomatis", () => aman(async () => ganti(await kerja("letak", { geo: b.geo[b.pilihGeo], tempat: b.tempat, paksa: true })))), tombol("Posisi asli", () => ganti([0, 0, 0])))),
         el("details", { open: b.rinci, ontoggle: (e) => { b.rinci = e.target.open; } }, el("summary", {}, ik("chevron-down"), "Pengaturan lain"), el("div", {},
-            el("div", { className: "isian" }, luncur("Miring depan", -180, 180, 1, () => b.putar[0], (v) => { b.putar[0] = v; }), luncur("Putar", -180, 180, 1, () => b.putar[1], (v) => { b.putar[1] = v; }), luncur("Miring samping", -180, 180, 1, () => b.putar[2], (v) => { b.putar[2] = v; })),
+            el("div", { className: "isian" }, luncur("Miring depan", DERAJAT, () => b.putar[0], (v) => { b.putar[0] = v; }), luncur("Putar", DERAJAT, () => b.putar[1], (v) => { b.putar[1] = v; }), luncur("Miring samping", DERAJAT, () => b.putar[2], (v) => { b.putar[2] = v; })),
             isian("Menempel ke", pilihan([["", b.mode === "sesuai" ? "Mengikuti tulang di model" : `Otomatis (${NAMA_TULANG[TEMPAT.find((t) => t.id === b.tempat).tulang].toLowerCase()})`], ...JANGKAR.filter((j) => BADAN[j]).map((j) => [j, NAMA_TULANG[j]])], b.tulang, (v) => { b.tulang = v; if (v) b.mode = "satu"; else if (b.telaah.kerangka) b.mode = "sesuai"; ubah(b); perbarui(true); }), "Barang ikut bergerak bersama bagian badan ini"),
             isian("Bahan", pilihan(BAHAN.map((x) => [x.id, `${x.nama}: ${x.ket.toLowerCase()}`]), b.bahan, (v) => { b.bahan = v; b.bahanDipilih = true; ubah(b); perbarui(true); })))),
         lanjut(3),
