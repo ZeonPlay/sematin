@@ -1,10 +1,10 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=5c53c8ec";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=5c53c8ec";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=5c53c8ec";
-import { nilai } from "./inti/molang.js?v=5c53c8ec";
-import { mukaMesh } from "./inti/model.js?v=5c53c8ec";
-import { Partikel } from "./inti/partikel.js?v=5c53c8ec";
+import * as T from "../pustaka/three.min.js?v=fbc6f94d";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=fbc6f94d";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=fbc6f94d";
+import { nilai } from "./inti/molang.js?v=fbc6f94d";
+import { mukaMesh } from "./inti/model.js?v=fbc6f94d";
+import { Partikel } from "./inti/partikel.js?v=fbc6f94d";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -624,8 +624,8 @@ export class Panggung {
     }
 
     /** Potret barang tanpa badan untuk ikon menu, latar tembus pandang. @returns {Promise<Uint8Array>} */
-    async ikon(belakang, tangan = false) {
-        const genggam = tangan && [...this.benda].find((b) => b.pegang), it = genggam ? { akar: [genggam.akar] } : this.item; if (!it) throw new Error("belum ada barang");
+    async ikon(belakang) {
+        const it = this.item; if (!it) throw new Error("belum ada barang");
         if (this.letak) { this.letak = [...this.letakTuju]; this.#terapkan(); }
         const simpan = [this.keadaan, this.waktu, this.coba, this.langkah, { ...this.jam }];
         const pemain = it.paket?.asli ? it.paket.pemain : null;
@@ -637,7 +637,7 @@ export class Panggung {
         const semula = [...lihat, ...this.kulit].map((x) => [x, x.visible]); for (const [x] of semula) x.visible = false;
         this.layar.background = null; this.layar.fog = null; this.badan.updateMatrixWorld(true);
         const kotak = new T.Box3(); for (const a of it.akar) kotak.expandByObject(a);
-        const c = kotak.getCenter(new T.Vector3()), kam = new T.OrthographicCamera(-1, 1, 1, -1, -500, 500), a = genggam ? 1.35 : belakang ? Math.PI + 0.6 : 0.6;
+        const c = kotak.getCenter(new T.Vector3()), kam = new T.OrthographicCamera(-1, 1, 1, -1, -500, 500), a = belakang ? Math.PI + 0.6 : 0.6;
         kam.position.set(c.x - Math.sin(a) * 50, c.y + 26, c.z - Math.cos(a) * 50); kam.lookAt(c); kam.updateMatrixWorld();
         const v = new T.Vector3(); let m = 0.5;
         for (let i = 0; i < 8; i++) { v.set(...["x", "y", "z"].map((k, n) => kotak[(i >> n) & 1 ? "max" : "min"][k])).applyMatrix4(kam.matrixWorldInverse); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }
@@ -653,7 +653,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=5c53c8ec");
+        const { tulisPng } = await import("./inti/png.js?v=fbc6f94d");
         return tulisPng(64, 64, out);
     }
 }

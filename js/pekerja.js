@@ -1,14 +1,14 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=5c53c8ec";
-import { Galat, bacaJson, jadiId } from "./inti/json.js?v=5c53c8ec";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=5c53c8ec";
-import { adalahPng, bacaPng, bacaTga, bertandaNyala, tulisPng } from "./inti/png.js?v=5c53c8ec";
+import { Addon, periksa } from "./inti/addon.js?v=fbc6f94d";
+import { Galat, bacaJson, jadiId } from "./inti/json.js?v=fbc6f94d";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=fbc6f94d";
+import { adalahPng, bacaPng, bacaTga, bertandaNyala, tulisPng } from "./inti/png.js?v=fbc6f94d";
 
-import { bacaBlok, geoBlok } from "./inti/blok.js?v=5c53c8ec";
-import { geoBawaan } from "./inti/bawaan.js?v=5c53c8ec";
-import { bacaInteraksi } from "./inti/pameran.js?v=5c53c8ec";
-import { Entri, bukaZip, tulisZip } from "./inti/zip.js?v=5c53c8ec";
-import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=5c53c8ec";
+import { bacaBlok, geoBlok } from "./inti/blok.js?v=fbc6f94d";
+import { geoBawaan } from "./inti/bawaan.js?v=fbc6f94d";
+import { bacaInteraksi } from "./inti/pameran.js?v=fbc6f94d";
+import { bukaZip } from "./inti/zip.js?v=fbc6f94d";
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=fbc6f94d";
 
 /** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
 const isiTexture = new Map();
@@ -40,30 +40,28 @@ async function gambar(blob, nama, jalur = nama) {
     return { no, nama, jalur, nyala: bertandaNyala(g.px), png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
 }
 
-const INTERAKSI = /(^|\/)interaksi\.json$/i, DILIHAT = /\.(json|bbmodel|png|jpe?g|webp|tga|ogg|wav|mp3|m4a|fsb|sematin)$/i, SUARA = /\.(ogg|wav|mp3|m4a|fsb)$/i, SKRIP = /(^|\/)scripts\/.*\.js$/i, MAKS_PESANAN = 256 * 1024 * 1024;
+const INTERAKSI = /(^|\/)interaksi\.json$/i, DILIHAT = /\.(json|bbmodel|png|jpe?g|webp|tga|ogg|wav|mp3|m4a|fsb)$/i, SUARA = /\.(ogg|wav|mp3|m4a|fsb)$/i, SKRIP = /(^|\/)scripts\/.*\.js$/i, MAKS_PESANAN = 256 * 1024 * 1024;
 const aksi = {
     /** Apakah zip ini zip pesanan, bukan addon. */
     async intip({ file }) { try { return (await bukaZip(file.blob)).some((e) => INTERAKSI.test(e.nama)); } catch { return false; } },
-    /** Bungkus file-file buatan menjadi satu zip. */
-    bungkus: async ({ isi }) => ({ blob: await tulisZip(isi.map(([nama, x]) => new Entri(nama, { data: typeof x === "string" ? new TextEncoder().encode(x) : x }))) }),
     /** Keluarkan isi zip pesanan. Zip di dalam zip dibuka satu tingkat. */
     async bongkar({ file }, lapor) {
-        const out = [], asal = []; let interaksi = null, total = 0, skrip = false, racikan = null;
+        const out = []; let interaksi = null, total = 0, skrip = false;
         const ambil = async (e, awal, tingkat) => {
             const nama = `${awal}/${e.nama}`;
             if (/\.(zip|mcpack|mcaddon)$/i.test(e.nama) && tingkat < 2) { const b = e.blob ?? new Blob([await e.baca()]); for (const x of await bukaZip(b)) await ambil(x, nama.replace(/\.\w+$/, ""), tingkat + 1); return; }
             if (SKRIP.test(e.nama)) skrip = true; if (!DILIHAT.test(e.nama)) return;
             total += e.ukuran ?? e.blob.size; if (total > MAKS_PESANAN || out.length > 20000) throw new Galat("Isi zip-nya terlalu besar", "Zip pesanan biasanya di bawah 20 MB. Minta zip yang berisi modelnya saja.");
             const blob = e.blob ?? new Blob([await e.baca()]);
-            if (/(^|\/)sematin\/racikan\.sematin$/i.test(e.nama)) racikan = JSON.parse(await blob.text()); else if (/(^|\/)sematin\/asal\//i.test(e.nama)) asal.push({ nama: e.nama.split("/").pop().replace(/\.sematin$/, ""), blob }); else if (INTERAKSI.test(e.nama)) interaksi = bacaInteraksi(bacaJson(await blob.text(), "interaksi.json")); else out.push({ nama, blob });
+            if (INTERAKSI.test(e.nama)) interaksi = bacaInteraksi(bacaJson(await blob.text(), "interaksi.json")); else out.push({ nama, blob });
             if (out.length % 50 === 0) lapor("Membuka zip", 0, 1);
         };
         for (const f of file) await ambil(f, "pesanan", 0);
         if (!out.length) throw new Galat("Tidak ada model di dalam file itu", "Pilih zip pesanan yang kamu terima, tanpa diubah.");
-        return { file: out, interaksi, skrip, racikan: racikan?.atur && asal.length ? racikan : null, asal };
+        return { file: out, interaksi, skrip };
     },
     async kenali({ file, longgar }, lapor) {
-        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {}, kontrol = {}, partikel = {}, entitas = {}, suara = { berkas: [], daftar: {} }, blok = [], blokRp = {}, gambarBlok = {}, bergilir = [], item = [], slotItem = {};
+        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {}, kontrol = {}, partikel = {}, entitas = {}, suara = { berkas: [], daftar: {} }, blok = [], blokRp = {}, gambarBlok = {}, bergilir = [], item = [];
         // model baru tetap bisa memakai rumus yang sudah ada di file player addon-nya
         const rumusAddon = () => { const s = addon.entitas.scripts; h.rumus = { scripts: { initialize: s.initialize, pre_animation: s.pre_animation } }; };
         const paket = file.filter((f) => /\.(mcaddon|mcpack|mcworld)$/i.test(f.nama)), zip = file.filter((f) => /\.zip$/i.test(f.nama));
@@ -82,7 +80,7 @@ const aksi = {
             lapor(`Membaca ${f.nama.split("/").pop()}`, n++, file.length);
             const nama = f.nama.split("/").pop();
             try {
-                if (SUARA.test(nama)) { if (longgar) suara.berkas.push({ jalur: `/${f.nama}`.toLowerCase().replace(/\.\w+$/, ""), jenis: nama.split(".").pop().toLowerCase(), blob: f.blob }); else h.lewat.push({ nama, sebab: "adalah suara. Suara tidak ikut ke toko", saran: "Untuk memakainya di item sendiri, buka Buat sendiri di atas." }); continue; }
+                if (SUARA.test(nama)) { if (longgar) suara.berkas.push({ jalur: `/${f.nama}`.toLowerCase().replace(/\.\w+$/, ""), jenis: nama.split(".").pop().toLowerCase(), blob: f.blob }); else h.lewat.push({ nama, sebab: "adalah suara, dan suara tidak ikut dipasang" }); continue; }
                 if (/\.(png|jpe?g|webp|gif|bmp|tga)$/i.test(nama)) { h.tekstur.push(await gambar(f.blob, nama, f.nama)); continue; }
                 if (/\.(rar|7z)$/i.test(nama)) throw new Galat(`${nama} tidak bisa dibuka di sini`, "Ekstrak dulu, lalu masukkan foldernya.");
                 if (!/\.(json|bbmodel)$/i.test(nama)) { h.lewat.push({ nama, sebab: "bukan file model, texture, atau animasi" }); continue; }
@@ -93,7 +91,7 @@ const aksi = {
                 const e = longgar && j["minecraft:entity"]; if (e) { const c = e.components ?? {}; entitas[String(e.description?.identifier).toLowerCase()] = { ukuran: Number(c["minecraft:scale"]?.value) || undefined, lama: Number(c["minecraft:timer"]?.time) || undefined }; continue; }
                 if (longgar) {
                     if (j["minecraft:block"]) { const b = bacaBlok(j["minecraft:block"]); if (b.id && blok.length < 200) blok.push(b); continue; }
-                    if (j["minecraft:item"]) { const i = j["minecraft:item"], n = String(i.description?.identifier).toLowerCase(); item.push(n); const w = i.components?.["minecraft:wearable"]?.slot; if (w) slotItem[n] = String(w).split(".").pop(); continue; }
+                    if (j["minecraft:item"]) { item.push(String(j["minecraft:item"].description?.identifier).toLowerCase()); continue; }
                     if (/^sound_definitions\.json$/i.test(nama)) { Object.assign(suara.daftar, Object.fromEntries(Object.entries(j.sound_definitions ?? j).filter(([, x]) => x?.sounds))); continue; }
                     if (/^terrain_texture\.json$/i.test(nama)) { Object.assign(gambarBlok, j.texture_data); continue; }
                     if (/^blocks\.json$/i.test(nama)) { Object.assign(blokRp, j); continue; }
@@ -114,7 +112,7 @@ const aksi = {
                     h.anim.push({ nama, anim: a });
                 } else if (j["minecraft:geometry"] || Object.keys(j).some((k) => k.startsWith("geometry."))) h.model.push({ nama, geo: muatGeo(j), catatan: [] });
                 else if (j.elements && j.textures || j.parent) throw new Galat(`${nama} adalah model Java Edition`, "Di Blockbench: File, Convert Project, pilih Bedrock Entity.");
-                else if (j?.particle_effect) h.lewat.push({ nama, sebab: "adalah partikel. Partikel tidak ikut ke toko", saran: "Untuk memakainya di item sendiri, buka Buat sendiri di atas." });
+                else if (j?.particle_effect) h.lewat.push({ nama, sebab: "adalah partikel, dan partikel tidak ikut dipasang" });
                 else throw new Galat(`${nama} bukan model atau animasi Bedrock`, "Ekspor dari Blockbench dengan Export Bedrock Geometry.");
             } catch (e) { h.lewat.push({ nama, sebab: e instanceof Galat ? e.message : "tidak bisa dibaca", saran: e.saran ?? "" }); if (!(e instanceof Galat)) console.error(e); }
         }
@@ -123,8 +121,7 @@ const aksi = {
             const ada = new Set(h.model.flatMap((m) => m.geo.map((x) => x.id.toLowerCase()))), sedia = (id, buat) => { const k = String(id).toLowerCase(); if (ada.has(k)) return; const x = buat(id); if (x) { ada.add(k); h.model.push({ nama: k.replace(/^geometry\./, ""), geo: [x], catatan: [] }); } };
             for (const d of deskripsi) if (d.jenis !== "player") for (const x of Object.values(d.geometry ?? {})) if (typeof x === "string") sedia(x, geoBawaan);
             for (const b of blok) for (const c of [b.komponen, ...b.permutasi.map((p) => p.components ?? {})]) { const x = c["minecraft:geometry"], id = typeof x === "string" ? x : x?.identifier; if (/^minecraft:/.test(id ?? "minecraft:")) sedia(id ?? "minecraft:geometry.full_block", geoBlok); }
-            for (const d of deskripsi) if (d.jenis === "pegang" && slotItem[String(d.identifier).toLowerCase()]) d.slotPakai = slotItem[String(d.identifier).toLowerCase()];
-            // file suara tanpa sound_definitions.json tetap bisa didengar dan dipakai
+            // file suara tanpa sound_definitions.json tetap bisa didengar
             const terpakai = new Set(Object.values(suara.daftar).flatMap((x) => x.sounds.map((s) => String(s?.name ?? s).split("/").pop().toLowerCase().replace(/\.\w+$/, "")))); for (const f of suara.berkas) { const n = f.jalur.split("/").pop(); if (!terpakai.has(n)) suara.daftar[`sematin.${jadiId(n)}`] = { sounds: [{ name: n }] }; }
             // attachable: tulang badan di dalamnya bagian dari barangnya (armor), bukan badan acuan
             const dipakai = new Set(deskripsi.filter((d) => d.jenis === "pegang").flatMap((d) => Object.values(d.geometry ?? {}).map((x) => String(x).toLowerCase()))); for (const m of h.model) for (const x of m.geo) if (dipakai.has(x.id.toLowerCase())) x.utuh = true;

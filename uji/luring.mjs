@@ -12,7 +12,7 @@ export async function buatLuring(versi) {
         plugins: [{ name: "tanpa-versi", setup(b) { b.onResolve({ filter: /\?v=/ }, (a) => b.resolve(a.path.replace(/\?.*$/, ""), { kind: a.kind, resolveDir: a.resolveDir, importer: a.importer })); } }],
     })).outputFiles[0].text;
     const aman = (s) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
-    const berkas = Object.fromEntries(["contoh.geo.json", "contoh.png", "contoh.animation.json", "contoh_pedang.geo.json", "contoh_pedang.png", "contoh_pedang.animation.json", "template-sematin.bbmodel"].map((n) => [n, b64(`berkas/${n}`)]));
+    const berkas = Object.fromEntries(["contoh.geo.json", "contoh.png", "contoh.animation.json", "template-sematin.bbmodel"].map((n) => [n, b64(`berkas/${n}`)]));
     const satu = JSON.stringify({ pekerja: await satukan("js/pekerja.js"), berkas });
     const css = baca("css/gaya.css").replace(/url\(\.\.\/(huruf\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${b64(f)})`);
     const lisensi = ["pustaka/LISENSI-three.txt", "pustaka/LISENSI-lucide.txt", "huruf/LISENSI-figtree.txt", "huruf/LISENSI-bricolage.txt"].map((f) => `${f}\n\n${baca(f)}`).join("\n\n").replace(/--+/g, "-");

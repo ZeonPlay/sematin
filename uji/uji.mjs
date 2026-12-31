@@ -1,21 +1,20 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js?v=5c53c8ec";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=5c53c8ec";
-import { bacaPng, bacaTga, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=5c53c8ec";
-import { bacaJson, jadiId } from "../js/inti/json.js?v=5c53c8ec";
-import { cocokTekstur, letakOtomatis, mukaMesh, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=5c53c8ec";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=5c53c8ec";
-import { molang, nilai, program, telitiMolang } from "../js/inti/molang.js?v=5c53c8ec";
-import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=5c53c8ec";
-import { Paket } from "../js/inti/asli.js?v=5c53c8ec";
-import { Partikel, kurva } from "../js/inti/partikel.js?v=5c53c8ec";
-import { adaTiruan, buatTiruan } from "../js/inti/tiruan.js?v=5c53c8ec";
-import { geoBawaan } from "../js/inti/bawaan.js?v=5c53c8ec";
-import { bacaBlok, geoBlok, geoDariBlok, jalurBlok, rupaBlok } from "../js/inti/blok.js?v=5c53c8ec";
-import { periksaKemampuan } from "../js/inti/kemampuan.js?v=5c53c8ec";
-import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=5c53c8ec";
-import { aturBaru, efekBaru, keLayar, kemasRacikan, olah, saluranMata } from "../js/inti/racik.js?v=5c53c8ec";
+import { Addon, periksa } from "../js/inti/addon.js?v=fbc6f94d";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=fbc6f94d";
+import { bacaPng, bacaTga, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=fbc6f94d";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=fbc6f94d";
+import { cocokTekstur, letakOtomatis, mukaMesh, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=fbc6f94d";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=fbc6f94d";
+import { molang, nilai, program, telitiMolang } from "../js/inti/molang.js?v=fbc6f94d";
+import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=fbc6f94d";
+import { Paket } from "../js/inti/asli.js?v=fbc6f94d";
+import { Partikel, kurva } from "../js/inti/partikel.js?v=fbc6f94d";
+import { adaTiruan, buatTiruan } from "../js/inti/tiruan.js?v=fbc6f94d";
+import { geoBawaan } from "../js/inti/bawaan.js?v=fbc6f94d";
+import { bacaBlok, geoBlok, geoDariBlok, jalurBlok, rupaBlok } from "../js/inti/blok.js?v=fbc6f94d";
+import { periksaKemampuan } from "../js/inti/kemampuan.js?v=fbc6f94d";
+import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=fbc6f94d";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -181,7 +180,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js?v=5c53c8ec"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=fbc6f94d"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);
@@ -261,7 +260,7 @@ const uji = {
         const n = new Paket(isi, semua).untuk("geometry.baru", "kepala"); assert.ok(n.hanyaRumus); n.maju(0.5, {}); assert.equal(n.v.f, 45); assert.equal(new Paket().untuk("geometry.x", "kepala"), null);
     },
     async "interaksi.json: urut, dibatasi, dan yang salah dilaporkan"() {
-        const { bacaInteraksi, interaksiOtomatis, jangkauan } = await import("../js/inti/pameran.js?v=5c53c8ec");
+        const { bacaInteraksi, interaksiOtomatis, jangkauan } = await import("../js/inti/pameran.js?v=fbc6f94d");
         const h = bacaInteraksi({ nama: "Pedang", model: ["Geometry.A", { geometry: "geometry.b", nama: "B" }, 5], interaksi: [
             { nama: "Kena", langkah: [{ detik: 2, partikel: "a:x" }, { detik: 0, entity: "A:Es", letak: [0, 0, 999], lama: 1e9, ke: [1, 0, 2] }, { detik: 1, gerakan: "terbalik" }, { detik: 0.5, atur: { "a:B": true, "variable.c": "Dua", d: {} }, lama: 1 }, { detik: 0, sasaran: [0, 0, 2] }] },
             { nama: "Kosong", langkah: [] }, null] });
@@ -326,29 +325,6 @@ const uji = {
         const paket = { deskripsi: [{ jenis: "pegang", identifier: "a:pedang", textures: { default: "textures/hilang" }, geometry: { default: "geometry.tidak_ada" }, sound_effects: { tebas: "a.tebas" } }], partikel: { "a:p": { description: { identifier: "a:p" }, components: {}, events: { x: { particle_effect: { effect: "a:q", type: "emitter" } } } } }, item: ["a:koin", "a:pedang"] };
         const h = periksaKemampuan({ paket, anim: [["a", { sound_effects: { 0: { effect: "tebas" } }, bones: { x: { rotation: { 0: { vector: [0, 0, 0], easing: "easeInSine" }, 1: ["q.ngawur", 0, 0] } } } }]], geo: [], ada: () => false, interaksi: [], skrip: true, bertulis: false, lewat: [{ nama: "rusak.json" }], periksaSuara: () => "bawaan" }).join("\n");
         for (const x of ["interaksi.json", "rusak.json", "hilang", "geometry.tidak_ada", "a.tebas", "a:q", "query.ngawur", "GeckoLib", "koin"]) assert.ok(h.includes(x), x); assert.deepEqual(periksaKemampuan({ paket: {}, anim: [], geo: [], ada: () => true, interaksi: [], skrip: false, bertulis: false, lewat: [], periksaSuara: () => "" }), []);
-    },
-    async "buat sendiri: attachable, animasi, efek, dan suara tersusun dari file terpisah"() {
-        const geo = muatGeo(JSON.parse(readFileSync(new URL("../berkas/contoh_pedang.geo.json", import.meta.url))))[0], anim = muatAnim(JSON.parse(readFileSync(new URL("../berkas/contoh_pedang.animation.json", import.meta.url)))), [diam, kiri, kanan] = anim.map((x) => x.nama);
-        const at = { ...aturBaru("Pedang Uji", "tangan", { [diam]: "diam", [kiri]: "pukul", [kanan]: "pukul" }), geometry: "x" }; at.anim[kiri].cepat = 200; at.anim[kanan].kuat = 50; at.efek = [efekBaru("partikel", "siap:kilau"), efekBaru("partikel", "siap:kotak", { kapan: "pukul" }), efekBaru("suara", "a.b", { tunda: 0.2 })];
-        const h = olah({ geo, anim, atur: at, suara: ["a.b"] }), k = Object.values(h.kontrol).find((x) => x.states.pukul_1), a = (n) => h.animasi[h.d.animations[n]], bone = a("tebas_kiri").bones.pedang_uji_gagang.rotation;
-        assert.equal(h.d.identifier, "sematin:pedang_uji"); assert.equal(h.geo["minecraft:geometry"][0].bones[0].binding, "q.item_slot_to_bone_name(c.item_slot)");
-        assert.equal(a("tebas_kiri").animation_length, 0.2); assert.deepEqual(Object.keys(bone), ["0.0", "0.04", "0.09", "0.2"]); assert.deepEqual(bone["0.09"].post, [42, 0, -38]); assert.deepEqual(a("tebas_kanan").bones.pedang_uji_gagang.rotation[0.18].post, [21, 0, 19]);
-        assert.deepEqual([k.states.pukul_1.animations, k.states.pukul_2.animations], [["tebas_kiri", "efek_2"], ["tebas_kanan", "efek_2"]]); assert.deepEqual(h.catatan, []); for (const n of Object.keys(h.d.particle_effects)) assert.ok(h.buatan[h.d.particle_effects[n]], n);
-        // dijalankan: tiap pukulan memakai tebasan berikutnya
-        const semua = new Paket({ deskripsi: [{ ...h.d, jenis: "pegang" }], rc: h.rc, kontrol: h.kontrol, partikel: {} }, new Map(Object.entries(h.animasi))), p = semua.untuk(h.geo["minecraft:geometry"][0].description.identifier, "", h.d.identifier); const urut = [], m = p.pemain ?? p;
-        for (let i = 0; i < 80; i++) { const t = (i % 20) / 20 * 1, pukul = t < 0.3 ? (t + 0.05) / 0.35 : 0; m.konteks.owning_entity = { q: { health: 20, hurt_time: 0 }, v: { attack_time: pukul } }; m.maju(0.05, { life_time: i * 0.05, delta_time: 0.05 }); const s = [...m.kendali.values()].map((x) => x.n).find((x) => /^pukul_/.test(x)); if (s && urut.at(-1) !== s) urut.push(s); }
-        assert.deepEqual(urut, ["pukul_1", "pukul_2", "pukul_1", "pukul_2"]);
-        // letak dari mata: bolak-balik sudutnya utuh, dan naik di layar bukan maju
-        const r = saluranMata({ p: [0, 5, 0], r: [10, 20, 30], s: 1 }); keLayar(r.rotation).forEach((x, i) => assert.ok(Math.abs(x - [10, 20, 30][i]) < 0.01)); assert.ok(Math.abs(Math.hypot(...r.position) - 5) < 0.01);
-        const isi = Object.fromEntries(kemasRacikan({ h, atur: at, tekstur: P, ikon: P, partikel: {}, gambarPartikel: [], suara: [{ id: "a.b", nama: "b.wav", isi: P }], asal: [["x.json", P]] })), js = isi["pedang_uji_BP/scripts/main.js"], m2 = JSON.parse(isi["pedang_uji_BP/manifest.json"]);
-        assert.match(js, /"tunda": 0.2/); new Function(js.replace(/^import .*$/m, "")); assert.equal(m2.modules.length, 2); assert.equal(m2.dependencies[0].uuid, JSON.parse(isi["pedang_uji_RP/manifest.json"]).header.uuid); assert.ok(isi["pedang_uji_RP/sematin/racikan.sematin"]);
-    },
-    async "buat sendiri: setiap tempat di badan memakai slot armor dan tidak tampil saat digenggam"() {
-        for (const t of TEMPAT) { const h = olah({ geo: muatGeo(topi())[0], anim: [], atur: aturBaru("Topi", t.id, {}) }), b = h.geo["minecraft:geometry"][0].bones; assert.match(h.slot, /^slot\.armor\./); assert.match(Object.values(h.d.render_controllers[0])[0], /main_hand/); assert.ok(h.bungkus.length && h.bungkus.every((n) => b.some((x) => x.name === n)), t.id); }
-        const luar = olah({ geo: muatGeo(topi())[0], anim: [{ nama: "animation.x.jalan", isi: { bones: { rightArm: { rotation: [1, 0, 0] } } } }], atur: aturBaru("Topi", "kepala", { "animation.x.jalan": "jalan" }) }); assert.match(luar.catatan[0], /badan player/);
-    },
-    async "id di panduan tidak bentrok dengan alamat halaman"() {
-        const p = readFileSync(new URL("../panduan.html", import.meta.url), "utf8"); for (const x of ["buat", "lihat"]) assert.ok(!p.includes(`id="${x}"`), x);
     },
     async "proyek besar: 8.000 file dan model 5.000 kubus"() {
         const o = isiAddon(), isi = new Uint8Array(4000).map((_, i) => (i * 31) & 255); for (let i = 0; i < 8000; i++) o[`Contoh-RP/textures/banyak/${i}.png`] = isi;
