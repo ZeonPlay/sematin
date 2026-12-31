@@ -1,9 +1,9 @@
 // Dibuat oleh uji/versi.mjs dari uji/sw.templat.js, jangan disunting langsung.
 // Menyimpan seluruh web di browser, supaya bisa dibuka tanpa internet setelah kunjungan pertama.
-const NAMA = "sematin-866f3dc0";
+const NAMA = "sematin-49d97f25";
 /** alamat dan sidik SHA-256 isinya */
 const BERKAS = [
-    ["index.html","dc28ede17132a7af8eb78da51ed7a963e22a68d210215a80e746768fa30c388d"],
+    ["index.html","7d4ce7882876770df5e1b78ecd02782b06b764f909821f0e84aeaadea2ca1d73"],
     ["panduan.html","7a9ab6096b7e462482909a33ba47455d022d7a043a032459d99284417c2397ea"],
     ["favicon.svg","cdee5a24092fd7f8e386d00325fd6d28f3b0cc887018a08353349d46eeb05959"],
     ["ikon.svg?v=6b3975c8","b9c2102545ac6ad1ccef736dacb94ed43c1733294aab1c36cd11100e463cab54"],

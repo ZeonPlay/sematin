@@ -22,6 +22,7 @@ export async function buatLuring(versi) {
     let h = baca("index.html").replace(/\?v=[0-9a-f]{8}/g, "");
     h = h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, () => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; connect-src blob: data:; base-uri 'none'; form-action 'none'">\n<meta name="sematin-versi" content="${versi}">`);
     h = h.replace(/<link rel="preload"[^>]*>\n/, "").replace(/ *<script src="js\/lokal\.js"><\/script>\n/, "").replace(/ *<p class="kaki" id="luring"[\s\S]*?<\/p>\n/, '    <p class="kaki">Ini versi satu file, semuanya jalan tanpa internet</p>\n');
+    h = h.replace(/<link rel="alternate"[^>]*>\n/, "").replace(/ *<p class="kaki" id="untuk-ai"[\s\S]*?<\/p>\n/, "");      // petunjuk untuk AI hanya di web
     h = ganti(h, '<link rel="stylesheet" href="css/gaya.css">', `<style>${css}</style>`);
     h = ganti(h, "favicon.svg", lambang); h = ganti(h, 'href="./"', 'href="#"'); h = ganti(h, "panduan.html", "#panduan"); h = ganti(h, "ikon.svg#", "#ik-");
     const ikon = baca("ikon.svg").replace("<svg ", '<svg hidden style="display:none" ').replace(/<symbol id="/g, '<symbol id="ik-');

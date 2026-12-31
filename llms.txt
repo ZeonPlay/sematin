@@ -1,0 +1,50 @@
+# Sematin
+
+> Sematin memasang model Blockbench (model, texture, animasi) ke badan player di addon Minecraft Bedrock "Cosmetic Laughtale". Ada webnya untuk manusia, dan ada server MCP untuk AI.
+
+File ini untuk AI yang diberi link https://zeonplay.github.io/sematin/ oleh pemakainya. Halaman web itu tidak bisa dipakai lewat fetch. Yang kamu butuhkan adalah server MCP-nya, yang berjalan di komputer pemakai. Kode sumbernya terbuka: https://github.com/ZeonPlay/sematin
+
+## Kalau pemakai minta MCP-nya dipasang
+
+Kamu perlu bisa menjalankan perintah di komputer pemakai. Kalau tidak bisa (misalnya chat biasa di browser), katakan terus terang. Pemakai tetap bisa memasang modelnya sendiri lewat webnya.
+
+1. Cek apakah alat `panduan`, `periksa`, `lihat`, `isi_addon`, dan `pasang` dari server `sematin` sudah ada. Kalau sudah, langsung ke bagian "Setelah terpasang".
+2. Cek syaratnya: Git, Node 18 ke atas (`node --version`), dan Chrome, Edge, Brave, atau Chromium. Tidak perlu `npm install`.
+3. Clone seluruh repo ke folder tetap, bukan folder sementara. Satu file `.mjs` saja tidak cukup. Kalau foldernya sudah ada, `git pull` di sana.
+
+   ```
+   git clone https://github.com/ZeonPlay/sematin.git
+   ```
+
+4. Daftarkan dengan letak lengkap ke file-nya. Contoh di Windows: `C:/Users/nama/sematin/mcp/sematin-mcp.mjs`.
+
+   Claude Code:
+
+   ```
+   claude mcp add sematin --scope user -- node "LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"
+   ```
+
+   Aplikasi lain yang mendukung MCP, di file pengaturan MCP-nya (gabungkan, jangan hapus isi yang sudah ada):
+
+   ```json
+   { "mcpServers": { "sematin": { "command": "node", "args": ["LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"] } } }
+   ```
+
+5. Pastikan tersambung. Di Claude Code: `claude mcp get sematin`.
+6. Minta pemakai membuka sesi baru, karena alat dari server baru biasanya belum muncul di sesi yang sedang berjalan.
+
+Kalau browsernya tidak ketemu, isi variabel lingkungan `SEMATIN_BROWSER` dengan letak programnya.
+
+## Setelah terpasang
+
+1. Panggil `panduan` sebelum membuat apa pun. Isinya aturan model, tempat pakai, animasi, `interaksi.json`, toko, dan masalah umum.
+2. Buat modelnya, lalu `periksa` dan `lihat`. Tunjukkan gambarnya ke pemakai.
+3. Panggil `isi_addon` untuk melihat tier, harga, dan barang yang sudah ada. Tanyakan tier dan harga kalau belum disebut.
+4. `pasang` menyimpan file `.mcaddon` baru. Addon asli tidak diubah.
+5. Kalau proyek addon pemakai punya `tools/sinkron.py`, pakai itu untuk memasukkan hasilnya ke repo proyek. Baca README proyeknya, jalankan dulu tanpa `--kirim`, dan kirim hanya setelah pemakai setuju.
+
+## Halaman lain
+
+- [Web Sematin](https://zeonplay.github.io/sematin/): pasang lewat browser, tanpa AI
+- [Panduan](https://zeonplay.github.io/sematin/panduan.html): langkah lengkap untuk manusia
+- [README](https://raw.githubusercontent.com/ZeonPlay/sematin/main/README.md): isi repo dan cara mengembangkan
