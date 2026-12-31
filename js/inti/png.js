@@ -1,6 +1,6 @@
 // PNG baca dan tulis. Canvas tidak dipakai karena merusak warna piksel yang alphanya kecil.
-import { crc32, alirkan } from "./zip.js?v=e7bf6013";
-import { Galat } from "./json.js?v=e7bf6013";
+import { crc32, alirkan } from "./zip.js?v=4852b49a";
+import { Galat } from "./json.js?v=4852b49a";
 
 const TANDA = [137, 80, 78, 71, 13, 10, 26, 10];
 export const adalahPng = (b) => TANDA.every((x, i) => b[i] === x);

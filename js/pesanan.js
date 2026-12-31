@@ -1,12 +1,12 @@
 // Tampilan "Lihat pesanan": pembeli membuka zip model buatannya, lalu mencoba efeknya di manekin.
-import { TULANG_BADAN, Paket } from "./inti/asli.js?v=e7bf6013";
-import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=e7bf6013";
-import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=e7bf6013";
-import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=e7bf6013";
-import { Suara } from "./inti/suara.js?v=e7bf6013";
-import { TEMPAT_PAKAI, pakaikan, poseSendiri } from "./inti/pakaikan.js?v=e7bf6013";
-import { muatGeo, tebakKapan } from "./inti/model.js?v=e7bf6013";
-import { KAPAN } from "./inti/tetapan.js?v=e7bf6013";
+import { TULANG_BADAN, Paket } from "./inti/asli.js?v=4852b49a";
+import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=4852b49a";
+import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=4852b49a";
+import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=4852b49a";
+import { Suara } from "./inti/suara.js?v=4852b49a";
+import { TEMPAT_PAKAI, pakaikan, poseSendiri } from "./inti/pakaikan.js?v=4852b49a";
+import { batas, muatGeo, tebakKapan, uvKeluar } from "./inti/model.js?v=4852b49a";
+import { KAPAN } from "./inti/tetapan.js?v=4852b49a";
 
 const rapi = (s) => String(s).split(":").pop().split(".").pop().replace(/[_-]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const SIMPAN = ["barang", "aktif", "langkah", "tekstur", "anim", "peta", "sumber", "semuaAnim", "paket", "petaPartikel", "rumus", "hasil"];
@@ -17,6 +17,7 @@ export const TITIK = (() => { const w = 128, px = new Uint8Array(w * w * 4); for
 /** Block yang gambarnya tidak ada di zip: abu-abu polos. */
 const KOSONG = { w: 1, h: 1, px: new Uint8Array([150, 150, 150, 255]) };
 
+const kecilkan = (x) => String(x ?? "").toLowerCase().replace(/[_\s-]+/g, " ");
 const SENJATA = /sword|pedang|katana|blade|bilah|tongkat|staff|wand|\baxe|kapak|palu|hammer|\bbow\b|busur|tombak|spear|\bgun|pistol|sabit|scythe|tool|weapon|senjata|perisai|shield|pick|dagger|belati|pisau|knife|trident|payung/;
 /** @param {any} a alat dari app.js */
 export function buatPesanan(a) {
@@ -209,5 +210,37 @@ export function buatPesanan(a) {
                 p.catatan.length > 0 && lipat(`Yang belum sama dengan di game (${p.catatan.length})`, el("ul", { className: "beda" }, p.catatan.map((x) => el("li", {}, x))))),
             el("div", { className: "lanjut" }, pilih("Buka file lain", "kedua"))));
     }
-    return { saat, buka, tutup, bongkar, susun, adaIsi, siapkan, tampil, gambar };
+    /** Isi halaman ini dalam bentuk data, untuk program yang membukanya sendiri (lihat mcp/sematin-mcp.mjs). */
+    function laporan() {
+        const p = P(); if (!p) return null; const b0 = S.barang[S.aktif]; terpakai();
+        return {
+            nama: p.zip?.nama || p.namaZip || b0?.data.nama || "", dipilih: b0 ? b0.data.nama || rapi(b0.geo[0].id) : "", catatan: p.catatan, efek: p.interaksi.map((x) => x.nama), suara: p.bunyi,
+            partikel: p.partikel.map((k) => { const j = S.sumber.partikel[k].description?.basic_render_parameters?.texture ?? ""; return { nama: k, gambar: j, ada: !cariPartikel(j)?.pengganti }; }),
+            model: S.barang.map((b) => {
+                const g = b.geo[0], ada = new Set(g.bones.map((t) => t.name.toLowerCase())), k = batas(g.bones);
+                return { nama: b.data.nama || rapi(g.id), geometry: g.id, berkas: b.berkas, jenis: b.jenis, mentah: Boolean(b.mentah), tempat: b.mentah?.tempat ?? (b.jenis === "pegang" ? "tangan" : b.jenis === "pakai" ? b.tempat : ""), kubus: g.bones.reduce((n, t) => n + t.cubes.length, 0), tulang: g.bones.map((t) => t.name), kotak: k && { min: k.min, max: k.max }, ukuranUv: [g.tw, g.th], uvKeluar: uvKeluar(g), tekstur: b.tekstur ? { nama: b.tekstur.nama, w: b.tekstur.w, h: b.tekstur.h } : null, calon: (b.calon ?? []).map((t) => t.nama), catatan: b.mentah?.catatan ?? [],
+                    animasi: b.anim.map((x) => ({ nama: x.nama, panjang: x.isi.animation_length ?? null, ulang: x.isi.loop ?? false, kapan: b.mentah?.pose.includes(x.nama) ? "pose pegang" : b.mentah?.kapan[x.nama] ?? "", tulangHilang: Object.keys(x.isi.bones ?? {}).filter((n) => !ada.has(n.toLowerCase())) })) };
+            }),
+        };
+    }
+    /** @param {{model?:string, tempat?:string, tangan?:string, tekstur?:string, kapan?:Record<string,string>}} o */
+    async function aturDariLuar(o) {
+        const p = P(), sama = (x, y) => kecilkan(x).includes(kecilkan(y)), salah = (apa, ada) => { throw new Error(`${apa}. Yang ada: ${ada.join(", ") || "tidak ada"}`); };
+        if (o.model) { const i = S.barang.findIndex((b) => [b.data.nama, b.geo[0].id, b.berkas].some((x) => sama(x, o.model))); if (i < 0) salah(`Model "${o.model}" tidak ada`, S.barang.map((b) => b.data.nama)); S.aktif = i; p.bersama = false; }
+        const b = S.barang[S.aktif]; if (!b) return;
+        if (o.tekstur) { const t = S.tekstur.find((x) => sama(x.nama, o.tekstur)); if (!t) salah(`Gambar "${o.tekstur}" tidak ada`, S.tekstur.map((x) => x.nama)); a.pakaiTekstur(b, t); b.teksturDipilih = true; }
+        if (o.tangan) p.tangan = o.tangan;
+        if (o.tempat || o.kapan) {
+            if (!b.mentah) throw new Error("Model ini sudah punya attachable sendiri, jadi tempat dan waktu animasinya mengikuti file itu");
+            if (o.tempat) { if (!TEMPAT_PAKAI.some((t) => t.id === o.tempat)) salah(`Tempat "${o.tempat}" tidak ada`, TEMPAT_PAKAI.map((t) => t.id)); b.mentah.tempat = o.tempat; }
+            for (const [n, k] of Object.entries(o.kapan ?? {})) { const x = b.anim.find((y) => sama(y.nama, n)); if (!x) salah(`Animasi "${n}" tidak ada`, b.anim.map((y) => y.nama)); if (!KAPAN.some((y) => y.id === k)) salah(`Waktu "${k}" tidak ada`, KAPAN.map((y) => y.id)); b.mentah.kapan[x.nama] = k; }
+        }
+        gambar(); await a.susunUlang();
+    }
+    /** @returns lama efeknya dalam detik */
+    async function efekDariLuar(nama) {
+        const p = P(), daftar = [...p.interaksi, ...p.partikel.map((k) => ({ nama: k, model: "", lama: 2, langkah: [{ detik: 0, partikel: k, letak: [0, 1, 1.5], putar: 0 }] }))], n = daftar.findIndex((x) => kecilkan(x.nama).includes(kecilkan(nama)));
+        if (n < 0) throw new Error(`Efek "${nama}" tidak ada. Yang ada: ${daftar.map((x) => x.nama).join(", ") || "tidak ada"}`); henti(); await mainkan(daftar[n], 9000 + n); return daftar[n].lama || 2;
+    }
+    return { laporan, aturDariLuar, efekDariLuar, saat, buka, tutup, bongkar, susun, adaIsi, siapkan, tampil, gambar };
 }

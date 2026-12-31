@@ -25,6 +25,29 @@ Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Ad
 | `js/pesanan.js` | Tampilan Lihat pesanan |
 | `uji/` | Uji skenario dengan addon tiruan |
 
+## Dipakai AI lewat MCP
+
+`mcp/sematin-mcp.mjs` membuat AI bisa melihat model buatannya sendiri. Ada dua alat, dan keduanya hanya membaca:
+
+- **periksa** menyebutkan isi file dan apa yang salah.
+- **lihat** mengirim gambar modelnya di badan player, dari beberapa arah atau sebagai urutan gerakan.
+
+Yang dibutuhkan: seluruh isi repo ini, Node 18 ke atas, dan Chrome, Edge, Brave, atau Chromium. Tidak perlu `npm install`.
+
+Claude Code:
+
+```
+claude mcp add sematin --scope user -- node /letak/sematin/mcp/sematin-mcp.mjs
+```
+
+Aplikasi lain yang mendukung MCP:
+
+```json
+{ "mcpServers": { "sematin": { "command": "node", "args": ["/letak/sematin/mcp/sematin-mcp.mjs"] } } }
+```
+
+Kalau browsernya tidak ketemu, isi `SEMATIN_BROWSER` dengan letak programnya. Tesnya: `node uji/mcp.mjs`.
+
 ## Mengembangkan
 
 Webnya sendiri tidak perlu di-build. Jalankan server statis apa saja di folder ini, misalnya `python3 -m http.server`.

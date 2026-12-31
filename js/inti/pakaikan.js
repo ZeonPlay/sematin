@@ -1,7 +1,7 @@
 // Model yang masuk tanpa attachable: dibuatkan pemasangannya di sini, supaya bisa langsung dilihat dipegang atau dipakai.
-import { bulat, jadiId } from "./json.js?v=e7bf6013";
-import { batas, buangAcuan, jangkarDari, letakOtomatis, susun } from "./model.js?v=e7bf6013";
-import { BADAN, KAPAN, TEMPAT } from "./tetapan.js?v=e7bf6013";
+import { bulat, jadiId } from "./json.js?v=4852b49a";
+import { batas, buangAcuan, jangkarDari, letakOtomatis, susun } from "./model.js?v=4852b49a";
+import { BADAN, KAPAN, TEMPAT } from "./tetapan.js?v=4852b49a";
 
 const RUANG = "pratinjau";
 export const TEMPAT_PAKAI = [{ id: "tangan", nama: "Tangan" }, ...TEMPAT];
