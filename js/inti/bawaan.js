@@ -1,5 +1,5 @@
 // Bentuk standar yang sering dipakai resource pack tanpa menyertakan filenya: armor biasa dan badan player.
-import { muatGeo } from "./model.js?v=8c25c7fa";
+import { muatGeo } from "./model.js?v=57eb28dd";
 
 const kubus = (o, s, uv, inflate, mirror) => ({ origin: o, size: s, uv, inflate, ...(mirror ? { mirror: true } : {}) }), tulang = (name, pivot, parent, ...cubes) => ({ name, pivot, parent, cubes });
 const KEPALA = [[-4, 24, -4], [8, 8, 8]], BADAN = [[-4, 12, -2], [8, 12, 4]], KIRI = [[4, 12, -2], [4, 12, 4]], KANAN = [[-8, 12, -2], [4, 12, 4]], KAKI_KIRI = [[-0.1, 0, -2], [4, 12, 4]], KAKI_KANAN = [[-3.9, 0, -2], [4, 12, 4]];

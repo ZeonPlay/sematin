@@ -1,10 +1,10 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=8c25c7fa";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=8c25c7fa";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=8c25c7fa";
-import { nilai } from "./inti/molang.js?v=8c25c7fa";
-import { mukaMesh } from "./inti/model.js?v=8c25c7fa";
-import { Partikel } from "./inti/partikel.js?v=8c25c7fa";
+import * as T from "../pustaka/three.min.js?v=57eb28dd";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=57eb28dd";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=57eb28dd";
+import { nilai } from "./inti/molang.js?v=57eb28dd";
+import { mukaMesh } from "./inti/model.js?v=57eb28dd";
+import { Partikel } from "./inti/partikel.js?v=57eb28dd";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -447,7 +447,7 @@ export class Panggung {
             Object.assign(milik, { modified_move_speed: l.laju, modified_distance_moved: l.jarak, ground_speed: laju, is_moving: 1, is_on_ground: 1 });
         }
         if (b.pegang && this.pertama) this.#genggam(b);
-        if (b.pemain) { b.pemain.v.attack_time = b.pegang ? this.pukulan ?? 0 : 0; b.pemain.v.is_first_person = +(b.pegang && this.pertama); }
+        if (b.pemain) { b.pemain.konteks.owning_entity = b.pegang ? this.pemilik ?? 0 : 0; b.pemain.v.attack_time = b.pegang ? this.pukulan ?? 0 : 0; b.pemain.v.is_first_person = +(b.pegang && this.pertama); }
         const h = b.pemain?.maju(d, milik);
         for (const g of Object.values(b.peta)) g.userData.jumlah = { r: [...g.userData.putar], p: [0, 0, 0], s: [1, 1, 1] };
         for (const t of b.tulang) { const a = h?.pose.get(t.name.toLowerCase()), j = b.peta[t.name].userData.jumlah; if (a) for (let i = 0; i < 3; i++) { j.r[i] += a.r[i]; j.p[i] += a.p[i]; j.s[i] *= a.s[i]; } }
@@ -492,7 +492,7 @@ export class Panggung {
         else if (s.entity) { const e = j.o.entity(s.entity); if (e) this.munculkan({ ...e, letak: s.letak, ke: s.ke, putar: s.putar, ukuran: s.ukuran ?? e.ukuran, lama: s.lama ?? e.lama ?? j.x.lama }); }
         else if (s.partikel) { const isi = j.o.partikel(s.partikel); if (isi) this.partikel.nyalakan(isi, { dunia: s.letak, putar: s.putar }, null); }
         else if (s.sasaran) this.#lawan(s.sasaran, s.lama);
-        else if (s.suara) this.onSuara?.(s.suara);
+        else if (s.suara) this.onSuara?.(s.suara, s);
         else if (s.animasi) { const p = this.sumberGaya ?? this.pemainBadan; if (p?.main(s.animasi, s.lama)) j.pulih.push({ sampai: Infinity, balik: () => p.henti(s.animasi) }); }
         else if (s.blok) for (const e of j.o.blok?.(s) ?? []) this.munculkan({ ...e, lama: s.lama ?? j.x.lama });
         else if (s.atur) for (const p of j.o.pemain) for (const [k, v] of s.atur) {
@@ -515,9 +515,9 @@ export class Panggung {
         this.merah = kena; L.maju(["jalan", "lari"].includes(k) ? KECEPATAN[k] : 0, d);
         const pukul = this.pukulan = k === "pukul" && fase < LAMA_PUKUL ? fase / LAMA_PUKUL : 0, laju = KECEPATAN[k] ?? 0, tcos0 = Math.cos(L.jarak * 38.17 * R) * L.laju * 57.3;
         const q = { anim_time: 0, life_time: t, delta_time: d, modified_move_speed: L.laju, ground_speed: laju, modified_distance_moved: L.jarak, walk_distance: L.jarak, is_moving: +(laju > 0), is_on_ground: +(!["udara", "terbang", "renang"].includes(k)), is_sneaking: +(k === "jongkok"), is_sprinting: +(k === "lari"), is_gliding: +(k === "terbang"), is_swimming: +(k === "renang"), is_riding: +(k === "naik"), is_sleeping: +(k === "tidur"), is_in_water: +(k === "renang"), is_jumping: +(k === "udara"), vertical_speed: dorong?.laju ?? (k === "terbang" ? -1.8 : 0), health: 20, max_health: 20, is_alive: 1, is_local_player: 1, hurt_time: kena ? 10 * (1 - fase / LAMA_KENA) : 0, time_of_day: 0.25, moon_phase: 0, model_scale: 1, distance_from_camera: this.pertama ? 0 : 5, is_first_person: +this.pertama, target_x_rotation: k === "terbang" ? 10 : 0, head_x_rotation: () => k === "terbang" ? 10 : 0, body_y_rotation: 0, target_y_rotation: 0, position_delta: (i) => i === 2 ? -laju / 20 : 0 };
-        this.sudahPancar = null; this.q = q; const semua = [this.item, ...this.ikutan].filter(Boolean), pegang = { kanan: false, kiri: false }; for (const b of this.benda) if (b.pegang) pegang[b.pegang] = true;
+        this.sudahPancar = null; this.q = q; this.pemilik = { q: { ...q, property: (n) => this.sumberGaya?.prop[n] ?? 0 }, v: Object.assign(Object.create(this.sumberGaya?.v ?? null), { attack_time: pukul, is_first_person: +this.pertama, tcos0 }) }; const semua = [this.item, ...this.ikutan].filter(Boolean), pegang = { kanan: false, kiri: false }; for (const b of this.benda) if (b.pegang) pegang[b.pegang] = true;
         q.is_item_equipped = (n) => +(n === "off_hand" || n === 1 ? pegang.kiri : pegang.kanan);
-        for (const it of semua) { const v = it.paket?.pemain.v ?? (it.v ??= {}); v.attack_time = pukul; v.is_first_person = +this.pertama; if (!it.paket) v.tcos0 = tcos0; it.jalan = it.paket?.pemain.maju(d, { ...q }); }
+        for (const it of semua) { const v = it.paket?.pemain.v ?? (it.v ??= {}); v.attack_time = pukul; v.is_first_person = +this.pertama; if (it.paket?.pemain.d.jenis === "pegang") it.paket.pemain.konteks.owning_entity = this.pemilik; if (!it.paket) v.tcos0 = tcos0; it.jalan = it.paket?.pemain.maju(d, { ...q }); }
 
         // gerak badan: rumus bawaan game, ditambah animasi dari resource pack-nya
         const punya = this.dipamerkan && semua.find((it) => it.paket?.pemain.d.jenis === "player"), badan = !this.dipamerkan ? null : punya ? punya.jalan : (() => { const p = this.pemainBadan; if (!p) return null; p.v.attack_time = pukul; return p.maju(d, { ...q }); })();
@@ -653,7 +653,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=8c25c7fa");
+        const { tulisPng } = await import("./inti/png.js?v=57eb28dd");
         return tulisPng(64, 64, out);
     }
 }

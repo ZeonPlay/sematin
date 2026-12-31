@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panduan Sematin</title><meta name="description" content="Dari model di Blockbench sampai dipakai di Minecraft">
-<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=8c25c7fa">
+<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=57eb28dd">
 </head>
 <body>
 <header class="atas"><a class="merek" href="index.html"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a><nav><a class="tombol sepi" href="index.html">Kembali memasang</a></nav></header>
@@ -116,12 +116,13 @@
 <tr><td><code>gerakan</code></td><td>Gerak player: pukul, kena, lari, jongkok, udara, dan lainnya</td></tr>
 <tr><td><code>entity</code></td><td>Entity muncul. <code>lama</code> dalam detik, <code>putar</code> dalam derajat, <code>ke</code> kalau melesat ke letak lain</td></tr>
 <tr><td><code>partikel</code></td><td>Partikel muncul</td></tr>
-<tr><td><code>suara</code></td><td>Memutar suara, ditulis dengan namanya di <code>sound_definitions.json</code></td></tr>
+<tr><td><code>suara</code></td><td>Memutar suara, ditulis dengan namanya di <code>sound_definitions.json</code>. <code>pitch</code> dan <code>volume</code> sama seperti <code>playSound</code></td></tr>
 <tr><td><code>animasi</code></td><td>Memutar animasi badan player, seperti <code>playAnimation</code> di script</td></tr>
 <tr><td><code>blok</code></td><td>Block muncul. <code>state</code> untuk state-nya, misalnya <code>{ "toko:nyala": true }</code></td></tr>
 <tr><td><code>atur</code></td><td>Mengubah property, query, atau variable, misalnya <code>{ "toko:marah": 1 }</code></td></tr>
 </table>
 <p>Letak ditulis dalam blok dari kaki player: kanan, atas, depan.</p>
+<p>Tambahkan <code>"saat": "pukul"</code> di sebelah <code>nama</code> supaya efeknya juga main waktu tombol <b>Memukul</b> ditekan. Untuk <b>Kena pukul</b>, tulis <code>"kena"</code>.</p>
 <p>Kalau isi zip-nya lebih dari satu barang, <code>model</code> menentukan urutan dan namanya. Tulis <code>"bersama": true</code> supaya semuanya langsung dipakai bersamaan:</p>
 <pre>{
   "nama": "Set Naga",
@@ -136,7 +137,8 @@
 <p>Bagian yang tidak bisa ditiru disebutkan sendiri di bawah <b>Isi modelnya</b>. Periksa daftar itu sebelum zip-nya dikirim ke pembeli.</p>
 <ul>
 <li>Script tidak dijalankan. Tulis urutannya di <code>interaksi.json</code>.</li>
-<li>Suara dan gambar bawaan Minecraft tidak ada di web, dan suara FSB tidak bisa diputar browser.</li>
+<li>Suara bawaan Minecraft, seperti <code>item.trident.throw</code>, diganti tiruan yang mirip. Suara buatanmu sendiri diputar apa adanya, kecuali FSB.</li>
+<li>Gambar partikel bawaan Minecraft diganti titik kecil.</li>
 <li>Nilai dari dunia, seperti cuaca atau bioma, dianggap 0.</li>
 </ul>
 </main>

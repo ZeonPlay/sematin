@@ -1,5 +1,5 @@
 // Mencari bagian zip pesanan yang tampilannya di sini tidak sama dengan di game, supaya tidak ada yang hilang diam-diam.
-import { telitiMolang } from "./molang.js?v=8c25c7fa";
+import { telitiMolang } from "./molang.js?v=57eb28dd";
 
 const RUMUS = /\b(q|query|v|variable|c|context|t|temp|math)\./i, HITUNG = 3;
 const sebut = (x) => { const y = [...new Set(x)]; return y.slice(0, HITUNG).join(", ") + (y.length > HITUNG ? `, dan ${y.length - HITUNG} lagi` : ""); };
@@ -9,6 +9,16 @@ const ekor = (s) => String(s).split(/[/:]/).pop();
 /** Efek yang dipanggil sebuah partikel lewat peristiwanya. */
 function* anakEfek(x) { if (!x || typeof x !== "object") return; if (x.particle_effect?.effect) yield x.particle_effect; for (const y of Object.values(x)) yield* anakEfek(y); }
 function* bunyiEfek(x) { if (!x || typeof x !== "object") return; if (x.sound_effect?.event_name) yield x.sound_effect.event_name; for (const y of Object.values(x)) yield* bunyiEfek(y); }
+
+/** Semua suara yang dipicu animasi, controller, partikel, dan langkah efek. @returns {string[]} */
+export function suaraDipakai({ deskripsi = [], kontrol = {}, partikel = {} }, anim, interaksi) {
+    const nama = new Map(deskripsi.flatMap((d) => Object.entries(d.sound_effects ?? {}).map(([k, x]) => [k.toLowerCase(), x]))), pakai = [], tambah = (e) => { for (const x of [e].flat()) if (x?.effect) pakai.push(nama.get(String(x.effect).toLowerCase()) ?? x.effect); };
+    for (const [, a] of anim) for (const e of Object.values(a?.sound_effects ?? {})) tambah(e);
+    for (const c of Object.values(kontrol)) for (const s of Object.values(c?.states ?? {})) tambah(s?.sound_effects);
+    for (const x of interaksi) for (const s of x.langkah) if (s.suara) pakai.push(s.suara);
+    for (const p of Object.values(partikel)) pakai.push(...bunyiEfek(p.events));
+    return [...new Set(pakai)];
+}
 
 /**
  * @param {{paket:any, anim:[string,any][], geo:any[], ada:(jalur:string)=>boolean, interaksi:any[], skrip:boolean, bertulis:boolean, lewat:any[], periksaSuara:(id:string)=>string}} o
@@ -24,14 +34,9 @@ export function periksaKemampuan({ paket, anim, geo, ada, interaksi, skrip, bert
     const bentuk = new Set(geo.map((g) => g.id.toLowerCase())), kurang = luar.flatMap((d) => Object.values(d.geometry ?? {})).filter((x) => typeof x === "string" && !bentuk.has(x.toLowerCase()));
     if (kurang.length) h.push(`Bentuk yang tidak ada di zip: ${sebut(kurang)}`);
 
-    // suara: dari animasi, controller, partikel, dan langkah efek
-    const nama = new Map(deskripsi.flatMap((d) => Object.entries(d.sound_effects ?? {}).map(([k, x]) => [k.toLowerCase(), x]))), pakai = [], tambah = (e) => { for (const x of [e].flat()) if (x?.effect) pakai.push(nama.get(String(x.effect).toLowerCase()) ?? x.effect); };
-    for (const [, a] of anim) for (const e of Object.values(a?.sound_effects ?? {})) tambah(e);
-    for (const c of Object.values(kontrol)) for (const s of Object.values(c?.states ?? {})) tambah(s?.sound_effects);
-    for (const x of interaksi) for (const s of x.langkah) if (s.suara) pakai.push(s.suara);
-    for (const p of Object.values(partikel)) pakai.push(...bunyiEfek(p.events));
-    const nilai = [...new Set(pakai)].map((x) => [x, periksaSuara(x)]), ambil = (j) => nilai.filter((x) => x[1] === j).map((x) => x[0]);
-    if (ambil("bawaan").length) h.push(`Suara bawaan Minecraft, hanya terdengar di game: ${sebut(ambil("bawaan"))}`);
+    const nilai = suaraDipakai(paket, anim, interaksi).map((x) => [x, periksaSuara(x)]), ambil = (j) => nilai.filter((x) => x[1] === j).map((x) => x[0]);
+    if (ambil("tiruan").length) h.push(`Suara bawaan Minecraft diganti tiruan yang mirip: ${sebut(ambil("tiruan"))}`);
+    if (ambil("bawaan").length) h.push(`Suara yang tidak dikenal, jadi tidak terdengar: ${sebut(ambil("bawaan"))}`);
     if (ambil("berkas").length) h.push(`File suara yang tidak ada di zip: ${sebut(ambil("berkas"))}`);
     if (ambil("fsb").length) h.push(`Suara berformat FSB tidak bisa diputar browser: ${sebut(ambil("fsb"))}`);
 

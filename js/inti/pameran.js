@@ -1,5 +1,5 @@
 // Membaca interaksi.json: urutan efek yang di game dijalankan script. Isinya cuma data, tidak ada kode dari zip yang dijalankan.
-import { Galat } from "./json.js?v=8c25c7fa";
+import { Galat } from "./json.js?v=57eb28dd";
 
 const GERAKAN = ["diam", "jalan", "lari", "jongkok", "udara", "terbang", "pukul", "kena", "renang", "tidur", "naik"];
 const TANGAN = ["kanan", "kiri", "dua"];
@@ -19,7 +19,7 @@ export function bacaInteraksi(j) {
             if (typeof s?.entity === "string") Object.assign(h, { entity: s.entity.toLowerCase(), letak: titik(s.letak, [0, 0, 0]), ke: titik(s.ke, null), putar: angka(s.putar, 0, -360, 360), ukuran: s.ukuran === undefined ? undefined : angka(s.ukuran, 1, 0.05, 20), lama });
             else if (typeof s?.partikel === "string") Object.assign(h, { partikel: s.partikel, letak: titik(s.letak, [0, 1, 0]), putar: angka(s.putar, 0, -360, 360) });
             else if (s?.sasaran) Object.assign(h, { sasaran: titik(s.sasaran, [0, 0, 2]), lama });
-            else if (typeof s?.suara === "string") Object.assign(h, { suara: s.suara });
+            else if (typeof s?.suara === "string") Object.assign(h, { suara: s.suara, pitch: angka(s.pitch, 1, 0.05, 4), volume: angka(s.volume, 1, 0, 1) });
             else if (typeof s?.animasi === "string") Object.assign(h, { animasi: s.animasi, lama });
             else if (typeof s?.blok === "string") Object.assign(h, { blok: s.blok.toLowerCase(), letak: titik(s.letak, [0, 0, 2]), putar: angka(s.putar, 0, -360, 360), state: s.state && typeof s.state === "object" ? s.state : {}, ukuran: 1, lama });
             else if (GERAKAN.includes(s?.gerakan)) Object.assign(h, { gerakan: s.gerakan });
@@ -30,7 +30,7 @@ export function bacaInteraksi(j) {
         if (!langkah.length) { salah.push(nama); return []; }
         langkah.sort((a, b) => a.detik - b.detik);
         const lama = angka(x.lama, Math.min(MAKS_LAMA, Math.max(...langkah.map((s) => s.detik + (s.lama ?? 1)))), 0.2, MAKS_LAMA);
-        return [{ nama, keterangan: teks(x.keterangan, 160), model: teks(x.model, 120).toLowerCase(), lama, langkah }];
+        return [{ nama, keterangan: teks(x.keterangan, 160), model: teks(x.model, 120).toLowerCase(), lama, langkah, ...(GERAKAN.includes(x.saat) ? { saat: x.saat } : {}) }];
     });
     const model = (Array.isArray(j.model) ? j.model : []).map((m) => typeof m === "string" ? { geometry: m.toLowerCase(), nama: "" } : { geometry: teks(m?.geometry ?? m?.blok, 160).toLowerCase(), nama: teks(m?.nama, 48), ...(TANGAN.includes(m?.tangan) ? { tangan: m.tangan } : {}) }).filter((m) => m.geometry);
     return { bersama: j.bersama === true, tangan: TANGAN.includes(j.tangan) ? j.tangan : "", nama: teks(j.nama, 48), keterangan: teks(j.keterangan, 240), model, interaksi, salah };

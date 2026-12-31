@@ -1,6 +1,6 @@
 // Memainkan barang persis seperti resource pack aslinya: rumus di file player, animation controller, render controller, dan pemicu partikel.
-import { molang, nilai, program } from "./molang.js?v=8c25c7fa";
-import { NS } from "./tetapan.js?v=8c25c7fa";
+import { molang, nilai, program } from "./molang.js?v=57eb28dd";
+import { NS } from "./tetapan.js?v=57eb28dd";
 
 const kecil = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
 const larik = (x) => Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];
@@ -67,7 +67,7 @@ export class Paket {
 class Pemain {
     constructor(paket, d, gambar) {
         this.paket = paket; this.d = d; this.gambar = gambar; this.prop = {}; this.saat = "";
-        this.bunyi = kecil(d.sound_effects); this.konteks = { item_slot: "main_hand", is_first_person: 0, owning_entity: 0 }; const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
+        this.bunyi = kecil(d.sound_effects); this.konteks = { item_slot: "main_hand", is_first_person: 0, owning_entity: 0, other: { q: { max_durability: 100, remaining_durability: 100 }, v: {} } }; const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
         this.awal = program(larik(s.initialize).join(" ")); this.tiap = program(larik(s.pre_animation).join(" "));
         this.nama = (n) => { const id = singkat[n.toLowerCase()] ?? n, a = paket.anim.get(id); if (a) return { a }; const c = paket.kontrol[id]; return c ? { c, id } : null; };
         this.daftar = [...larik(s.animate).map(bersyarat), ...lama].map(([n, syarat]) => ({ n, syarat: molang(syarat), ...this.nama(n) })).filter((x) => x.a || x.c);
@@ -81,7 +81,7 @@ class Pemain {
     /** Seperti player.playAnimation() di script. @param {string} nama @param {number} lama berhenti sesudah sekian detik */
     main(nama, lama = Infinity) { const a = this.paket.anim.get(nama) ?? this.nama(nama)?.a; if (a) this.titipan.set(nama, { a, jam: { x: -1, lalu: -1 }, lama, umur: 0 }); return Boolean(a); }
     henti(nama) { this.titipan.delete(nama); }
-    #q(q) { Object.assign(q, this.paksaQ); q.property = (n) => this.prop[n] ?? 0; q.has_property = (n) => +(n in this.prop); q.delta_time ??= 0.05; q.get_equipped_item_name ??= () => ""; q.item_slot_to_bone_name = (n) => n === "off_hand" ? "leftitem" : "rightitem"; return q; }
+    #q(q) { Object.assign(q, this.paksaQ); q.property = (n) => this.prop[n] ?? 0; q.is_owner_identifier_any = (...n) => +Boolean(this.konteks.owning_entity && n.includes("minecraft:player")); q.has_property = (n) => +(n in this.prop); q.delta_time ??= 0.05; q.get_equipped_item_name ??= () => ""; q.item_slot_to_bone_name = (n) => n === "off_hand" ? "leftitem" : "rightitem"; return q; }
     #rumus(q) { const k = { q: this.#q(q), v: this.v, c: this.konteks }; if (!this.mulai) { this.awal(k); this.mulai = true; } this.tiap(k); return k; }
 
     /** Cari properti (misalnya barang mana yang sedang dipakai) yang membuat model ini tampil. */

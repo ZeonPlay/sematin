@@ -48,12 +48,14 @@ function belah(s) {
 }
 
 function susun(s) {
-    const T = s.toLowerCase().match(/'[^']*'|\d*\.?\d+(?:e[+-]?\d+)?f?|[a-z_][\w]*(?:\.[a-z_]\w*)*|&&|\|\||\?\?|[<>=!]=|\S/g) ?? [];
+    const T = s.toLowerCase().match(/'[^']*'|\d*\.?\d+(?:e[+-]?\d+)?f?|[a-z_][\w]*(?:\.[a-z_]\w*)*|&&|\|\||\?\?|->|[<>=!]=|\S/g) ?? [];
     let i = 0;
     const makan = (t) => T[i] === t ? (i++, true) : false;
     const wajib = (t) => { if (!makan(t)) throw 0; };
     const biner = (ops, turun) => () => { let a = turun(); while (ops[T[i]]) { const o = ops[T[i++]], l = a, r = turun(); a = (k) => o(l, r, k); if (o === ops["??"]) a.mentah = (k) => (l.mentah ?? l)(k) ?? (r.mentah ?? r)(k); } return a; };
-    const satu = () => {
+    // a->b: rumus b dihitung milik entity a, misalnya context.owning_entity->variable.attack_time
+    const satu = () => { let a = pangkal(); while (makan("->")) { const milik = a, b = pangkal(); a = (k) => { const o = milik(k); return o && typeof o === "object" ? b({ ...k, q: o.q ?? {}, v: o.v ?? {} }) : 0; }; } return a; };
+    const pangkal = () => {
         if (makan("-")) { const a = satu(); return (k) => -a(k); }
         if (makan("+")) return satu();
         if (makan("!")) { const a = satu(); return (k) => a(k) ? 0 : 1; }
@@ -126,14 +128,14 @@ export function nilai(saluran, t, k) {
     return p.map((x, n) => 0.5 * (2 * x + (q[n] - o[n]) * u + (2 * o[n] - 5 * x + 4 * q[n] - r[n]) * u * u + (3 * x - o[n] - 3 * q[n] + r[n]) * u * u * u));
 }
 
-const TAHU = new Set("anim_time life_time delta_time modified_move_speed ground_speed modified_distance_moved walk_distance is_on_ground is_sneaking is_sprinting is_gliding is_swimming is_riding is_sleeping is_in_water is_jumping vertical_speed health max_health is_alive time_of_day moon_phase distance_from_camera target_x_rotation target_y_rotation head_x_rotation head_y_rotation body_x_rotation body_y_rotation position_delta position property has_property all_animations_finished any_animation_finished get_equipped_item_name is_item_name_any is_item_equipped equipped_item_any_tag has_head_gear is_first_person item_slot_to_bone_name get_default_bone_pivot get_root_locator_offset frame_alpha hurt_time is_enchanted block_state has_block_state actor_count is_local_player is_moving yaw_speed swell_amount is_baby is_invisible is_on_fire variant mark_variant skin_id main_hand_item_use_duration main_hand_item_max_duration item_in_use_duration item_max_use_duration item_remaining_use_duration is_using_item blocking has_target is_attached_to_entity cape_flap_amount day time_stamp model_scale is_in_ui is_spectator scoreboard any_tag all_tags has_cape is_crawling is_levitating".split(" "));
+const TAHU = new Set("is_owner_identifier_any max_durability remaining_durability anim_time life_time delta_time modified_move_speed ground_speed modified_distance_moved walk_distance is_on_ground is_sneaking is_sprinting is_gliding is_swimming is_riding is_sleeping is_in_water is_jumping vertical_speed health max_health is_alive time_of_day moon_phase distance_from_camera target_x_rotation target_y_rotation head_x_rotation head_y_rotation body_x_rotation body_y_rotation position_delta position property has_property all_animations_finished any_animation_finished get_equipped_item_name is_item_name_any is_item_equipped equipped_item_any_tag has_head_gear is_first_person item_slot_to_bone_name get_default_bone_pivot get_root_locator_offset frame_alpha hurt_time is_enchanted block_state has_block_state actor_count is_local_player is_moving yaw_speed swell_amount is_baby is_invisible is_on_fire variant mark_variant skin_id main_hand_item_use_duration main_hand_item_max_duration item_in_use_duration item_max_use_duration item_remaining_use_duration is_using_item blocking has_target is_attached_to_entity cape_flap_amount day time_stamp model_scale is_in_ui is_spectator scoreboard any_tag all_tags has_cape is_crawling is_levitating".split(" "));
 /** Bagian rumus yang tidak bisa ditiru di sini. @returns {{query:string[], fungsi:string[], rusak:boolean}} */
 export function telitiMolang(s) {
     const h = { query: [], fungsi: [], rusak: false }; if (typeof s !== "string") return h;
     const k = s.toLowerCase().replace(/'[^']*'/g, "''");
     for (const m of k.matchAll(/\b(?:q|query)\.([a-z_]\w*)/g)) if (!TAHU.has(m[1])) h.query.push(m[1]);
     for (const m of k.matchAll(/\bmath\.([a-z_]\w*)/g)) if (!FUNGSI[m[1]]) h.fungsi.push(m[1]);
-    if (/\bfor_each\b|->/.test(k)) h.fungsi.push(/for_each/.test(k) ? "for_each" : "->");
+    if (/\bfor_each\b/.test(k)) h.fungsi.push("for_each");
     // Array.nama[...] di render controller bukan salah tulis: yang dihitung hanya isi kurungnya
     for (const b of belah(s.replace(/\barray\.\w+\s*\[/gi, "(").replace(/\]/g, ")"))) try { susun(b); } catch { h.rusak = true; }
     return h;

@@ -1,11 +1,11 @@
 // Tampilan. Semua pekerjaan berat dititipkan ke pekerja.js, manekin dimuat belakangan.
-import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=8c25c7fa";
-import { jadiId } from "./inti/json.js?v=8c25c7fa";
-import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=8c25c7fa";
-import { Paket } from "./inti/asli.js?v=8c25c7fa";
-import { TITIK, buatPesanan } from "./pesanan.js?v=8c25c7fa";
-import { bacaPng } from "./inti/png.js?v=8c25c7fa";
-import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=8c25c7fa";
+import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=57eb28dd";
+import { jadiId } from "./inti/json.js?v=57eb28dd";
+import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=57eb28dd";
+import { Paket } from "./inti/asli.js?v=57eb28dd";
+import { TITIK, buatPesanan } from "./pesanan.js?v=57eb28dd";
+import { bacaPng } from "./inti/png.js?v=57eb28dd";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=57eb28dd";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -24,7 +24,7 @@ async function berkas(n) {
     if (SATU) return new Blob([Uint8Array.from(atob(SATU.berkas[n]), (c) => c.charCodeAt(0))]);
     const r = await fetch(`berkas/${n}`); if (!r.ok) throw new Error("Contohnya gagal dimuat, coba muat ulang halaman ini"); return r.blob();
 }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=8c25c7fa#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=57eb28dd#${n}`); s.append(u); return s; }
 const tombol = (teks, onclick, kelas = "", ikon) => el("button", { type: "button", className: `tombol ${kelas}`, onclick }, ikon && ik(ikon), teks);
 const ribu = (n) => Number(n).toLocaleString("id-ID");
 const versiTeks = (v) => Array.isArray(v) ? v.join(".") : String(v);
@@ -40,7 +40,7 @@ const kini = () => S.barang[S.aktif];
 let nomor = 0, pekerja;
 const tunggu = new Map();
 function nyalakan() {
-    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=8c25c7fa", import.meta.url), { type: "module" });
+    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=57eb28dd", import.meta.url), { type: "module" });
     pekerja.onmessage = ({ data: d }) => {
         const t = tunggu.get(d.n); if (!t) return;
         if (d.lapor) return proses(...d.lapor);
@@ -75,7 +75,7 @@ const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
     await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
-        const { Panggung } = await import("./panggung.js?v=8c25c7fa");
+        const { Panggung } = await import("./panggung.js?v=57eb28dd");
         panggung = new Panggung($("#kanvas")); panggung.cari = cariPartikel; panggung.partikel.daftar = (id) => S.sumber.partikel[id]; if (S.pesanan) panggung.pameran(true); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;
     } catch (e) { console.error(e); gagalPanggung = true; $("#siap").textContent = "Manekin 3D tidak bisa tampil di browser ini. Pemasangan tetap bisa dilanjutkan."; }
 })();
@@ -145,7 +145,7 @@ const COBA = ["diam", "jalan", "lari", "jongkok", "udara", "terbang", "pukul", "
 let coba = "diam";
 function tulisGerakan() {
     const ekstra = Object.keys(kini()?.susunan?.keadaan ?? {}).filter((k) => !COBA.includes(k));
-    $("#gerakan").replaceChildren(...[...COBA, ...ekstra].map((k) => el("button", { type: "button", "aria-pressed": String(k === coba), onclick: () => { coba = k; panggung?.main(k); tulisGerakan(); } }, NAMA_COBA[k])));
+    $("#gerakan").replaceChildren(...[...COBA, ...ekstra].map((k) => el("button", { type: "button", "aria-pressed": String(k === coba), onclick: () => { if (S.pesanan && pesanan.saat(k)) { coba = "diam"; return tulisGerakan(); } coba = k; panggung?.main(k); tulisGerakan(); } }, NAMA_COBA[k])));
 }
 let belakang = false;
 function hadap(b) { belakang = b; panggung?.hadap(b); $("#balik span").textContent = b ? "Lihat depan" : "Lihat belakang"; }
