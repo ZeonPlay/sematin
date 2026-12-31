@@ -1,9 +1,9 @@
 // Tampilan. Semua pekerjaan berat dititipkan ke pekerja.js, manekin dimuat belakangan.
-import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=cd3c657a";
-import { jadiId } from "./inti/json.js?v=cd3c657a";
-import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=cd3c657a";
-import { bacaPng } from "./inti/png.js?v=cd3c657a";
-import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=cd3c657a";
+import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=ce34258d";
+import { jadiId } from "./inti/json.js?v=ce34258d";
+import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=ce34258d";
+import { bacaPng } from "./inti/png.js?v=ce34258d";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=ce34258d";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -22,7 +22,7 @@ async function berkas(n) {
     if (SATU) return new Blob([Uint8Array.from(atob(SATU.berkas[n]), (c) => c.charCodeAt(0))]);
     const r = await fetch(`berkas/${n}`); if (!r.ok) throw new Error("Contohnya gagal dimuat, coba muat ulang halaman ini"); return r.blob();
 }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=cd3c657a#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=ce34258d#${n}`); s.append(u); return s; }
 const tombol = (teks, onclick, kelas = "", ikon) => el("button", { type: "button", className: `tombol ${kelas}`, onclick }, ikon && ik(ikon), teks);
 const ribu = (n) => Number(n).toLocaleString("id-ID");
 const versiTeks = (v) => Array.isArray(v) ? v.join(".") : String(v);
@@ -38,7 +38,7 @@ const kini = () => S.barang[S.aktif];
 let nomor = 0, pekerja;
 const tunggu = new Map();
 function nyalakan() {
-    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=cd3c657a", import.meta.url), { type: "module" });
+    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=ce34258d", import.meta.url), { type: "module" });
     pekerja.onmessage = ({ data: d }) => {
         const t = tunggu.get(d.n); if (!t) return;
         if (d.lapor) return proses(...d.lapor);
@@ -73,12 +73,14 @@ const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
     await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
-        const { Panggung } = await import("./panggung.js?v=cd3c657a");
+        const { Panggung } = await import("./panggung.js?v=ce34258d");
         panggung = new Panggung($("#kanvas")); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;
     } catch (e) { console.error(e); gagalPanggung = true; $("#siap").textContent = "Manekin 3D tidak bisa tampil di browser ini. Pemasangan tetap bisa dilanjutkan."; }
 })();
 const opsi = (b) => ({ id: b.data.id || "barang", tempat: b.tempat, mode: b.mode, tulang: b.tulang, geser: [b.dasar[0] + b.geser[0], b.dasar[1] + b.geser[1], b.dasar[2] - b.geser[2]], skala: b.skala, putar: b.putar, bawaan: b.bawaan, kapan: b.kapan });
 function perbarui(segera) { clearTimeout(jamSusun); return new Promise((r) => { jamSusun = setTimeout(() => r(susunUlang()), segera ? 0 : 60); }); }
+/** Untuk slider: barang di manekin langsung ikut, hitungan lengkapnya menyusul setelah slidernya diam. */
+function geserkan(b) { panggung?.letakkan(opsi(b), true); clearTimeout(jamSusun); jamSusun = setTimeout(susunUlang, 300); }
 async function susunUlang() {
     const b = kini(), g = ++giliran;
     await gambarSiap;
@@ -89,7 +91,7 @@ async function susunUlang() {
     const t = b.tekstur; if (t && !t.px) t.px = (await bacaPng(t.png)).px;
     if (g !== giliran || b !== kini()) return;
     $("#tanpa").hidden = Boolean(t); $("#tanpa").textContent = b.calon?.length ? "Baru bentuknya, pilih gambarnya di langkah 1" : "Baru bentuknya, gambarnya (PNG) belum dimasukkan";
-    try { panggung?.pasang(h, t, b.bahan, t?.nyala); } catch (e) { console.error(e); kabar(`Pratinjau ${b.data.nama || b.berkas} gagal tampil`, "Barangnya tetap bisa dipasang."); }
+    try { panggung?.pasang(h, t, b.bahan, t?.nyala); panggung?.letakkan(opsi(b)); } catch (e) { console.error(e); kabar(`Pratinjau ${b.data.nama || b.berkas} gagal tampil`, "Barangnya tetap bisa dipasang."); }
     tulisGerakan(); tulisCatatan();
 }
 const BELAKANG = ["punggung", "sayap", "pita", "ekor"];
@@ -328,7 +330,7 @@ function langkahTempat(b) {
     /** Slider yang berhenti di kelipatan kunci saat digeser. Tombol, panah keyboard, dan Shift memakai langkah halus; angka yang diketik dipakai apa adanya. */
     const luncur = (nama, [min, max, kunci, halus, tanda, awal], baca, tulis) => {
         const r = el("input", { type: "range", min, max, step: halus, value: baca(), "aria-label": nama }), n = el("input", { type: "number", min, max, step: halus, value: baca(), "aria-label": `${nama}, angka` });
-        const set = (v, dari) => { if (!Number.isFinite(v)) return; v = Math.min(max, Math.max(min, Math.round(v * 100) / 100)); r.value = v; if (dari !== n) n.value = v; if (v === baca()) return; tulis(v); ubah(b); perbarui(); };
+        const set = (v, dari) => { if (!Number.isFinite(v)) return; v = Math.min(max, Math.max(min, Math.round(v * 100) / 100)); r.value = v; if (dari !== n) n.value = v; if (v === baca()) return; tulis(v); ubah(b); geserkan(b); };
         let digeser = false;
         r.onpointerdown = (e) => { digeser = true; r.dataset.halus = e.shiftKey ? "1" : ""; }; r.onpointermove = (e) => { r.dataset.halus = e.shiftKey ? "1" : ""; }; r.onchange = r.onpointerup = r.onpointercancel = r.onkeydown = () => { digeser = false; };
         r.oninput = () => set(digeser && !r.dataset.halus ? Math.round(r.valueAsNumber / kunci) * kunci : r.valueAsNumber);

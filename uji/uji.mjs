@@ -1,14 +1,14 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js?v=cd3c657a";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=cd3c657a";
-import { bacaPng, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=cd3c657a";
-import { bacaJson, jadiId } from "../js/inti/json.js?v=cd3c657a";
-import { cocokTekstur, letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=cd3c657a";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=cd3c657a";
-import { molang, nilai } from "../js/inti/molang.js?v=cd3c657a";
-import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=cd3c657a";
-import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=cd3c657a";
+import { Addon, periksa } from "../js/inti/addon.js?v=ce34258d";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=ce34258d";
+import { bacaPng, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=ce34258d";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=ce34258d";
+import { cocokTekstur, letakOtomatis, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=ce34258d";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=ce34258d";
+import { molang, nilai } from "../js/inti/molang.js?v=ce34258d";
+import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=ce34258d";
+import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=ce34258d";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -173,7 +173,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js?v=cd3c657a"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=ce34258d"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);

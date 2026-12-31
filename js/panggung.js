@@ -1,8 +1,8 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=cd3c657a";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=cd3c657a";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=cd3c657a";
-import { nilai } from "./inti/molang.js?v=cd3c657a";
+import * as T from "../pustaka/three.min.js?v=ce34258d";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=ce34258d";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=ce34258d";
+import { nilai } from "./inti/molang.js?v=ce34258d";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -110,9 +110,22 @@ export class Panggung {
         this.kurangi = matchMedia("(prefers-reduced-motion: reduce)");
         this.lihat = true; new IntersectionObserver(([e]) => { this.lihat = e.isIntersecting; }).observe(kanvas);
         let lalu = 0;
-        this.r.setAnimationLoop((t) => { const d = Math.min((t - lalu) / 1000, 0.1); lalu = t; if (this.lihat && !document.hidden) this.#gambar(d); });
+        this.r.setAnimationLoop((t) => { const asli = (t - lalu) / 1000, d = Math.min(asli, 0.1); lalu = t; if (this.lihat && !document.hidden) { this.#gambar(d); this.#ringankan(asli); } });
     }
 
+    /** Di komputer yang berat, ketajaman manekin diturunkan bertahap, terakhir bayangannya. Yang tidak membantu, misalnya karena layarnya memang 30 Hz, dikembalikan. */
+    #ringankan(d) {
+        const u = this.beban ??= { lewati: 20, n: 0, jumlah: 0, batal: null, dulu: 0, tahap: 0 }; if (u.tahap > 4 || d > 1) return;
+        if (u.lewati-- > 0) return;
+        u.n++; u.jumlah += d; if (u.n < 40 && (u.jumlah < 1 || u.n < 6)) return;
+        const rata = u.jumlah / u.n, rasio = this.r.getPixelRatio(), bayang = this.cahaya[1]; u.lewati = 4; u.n = u.jumlah = 0;
+        if (u.batal && rata > u.dulu * 0.9) { u.batal(); u.batal = null; u.tahap = 9; return; }
+        u.batal = null; if (rata < 0.024) return;
+        const pasang = (x) => { this.r.setPixelRatio(x); this.#ukur(); };
+        u.dulu = rata; u.tahap++;
+        if (rasio > 0.75) { pasang(Math.max(0.75, rasio > 1 ? Math.max(1, rasio - 0.5) : 0.75)); u.batal = () => pasang(rasio); }
+        else if (bayang.castShadow) { bayang.castShadow = false; u.batal = () => { bayang.castShadow = true; }; } else u.tahap = 9;
+    }
     #ukur() {
         const { clientWidth: w, clientHeight: h } = this.kanvas.parentElement;
         if (!w || !h) return;
@@ -137,7 +150,7 @@ export class Panggung {
         });
     }
     putar(x, y) { this.sudut.x -= x; this.sudut.y = Math.min(1.35, Math.max(-0.12, this.sudut.y + y)); }
-    dekat(s) { this.sudut.jauh = Math.min(240, Math.max(30, this.sudut.jauh * s)); }
+    dekat(s) { this.tuju = null; this.sudut.jauh = Math.min(240, Math.max(30, this.sudut.jauh * s)); }
     hadap(belakang) { this.sudut.x = belakang ? Math.PI + 0.42 : 0.42; this.sudut.y = 0.1; }
 
     manekin() {
@@ -173,9 +186,51 @@ export class Panggung {
 
     /** @param {any} h hasil susun() @param {{w:number,h:number,px:Uint8Array}|null} gambar @param {string} bahan @param {boolean} bertanda hanya pixel ber-alpha rendah yang menyala */
     pasang(h, gambar, bahan, bertanda) {
-        this.lepas();
+        const pertama = !this.item; this.lepas();
         if (!h) return;
         const g = h.geo["minecraft:geometry"][0], { texture_width: tw, texture_height: th } = g.description;
+        const mat = this.#bahan(gambar, bahan, bertanda);
+        const peta = {}, akar = [];
+        for (const b of g.bones) {
+            if (BADAN[b.name]) continue;
+            const a = (BADAN[b.parent] ?? g.bones.find((x) => x.name === b.parent)).pivot, w = new T.Group();
+            w.rotation.order = "ZYX"; w.position.set(-(b.pivot[0] - a[0]), b.pivot[1] - a[1], b.pivot[2] - a[2]);
+            w.userData = { awal: w.position.clone(), putar: b.rotation ?? [0, 0, 0], skala: 1 };
+            if (BADAN[b.parent]) { w.userData.asal = { awal: w.position.clone(), pivot: b.pivot }; this.tulang[b.parent].add(w); akar.push(w); } else peta[b.parent].add(w);
+            if (b.cubes?.length) { const m = new T.Mesh(bentuk(b.cubes, b.pivot, tw, th), mat); m.castShadow = m.receiveShadow = Boolean(gambar); w.add(m); }
+            peta[b.name] = w;
+        }
+        this.item = { h, peta, akar, mat, id: g.description.identifier.split(".").pop() };
+        this.#gerak(0); this.#bingkai(h.kotak, pertama);
+    }
+    /**
+     * Geser, besarkan, dan putar barang yang sudah tampil tanpa membangunnya ulang. Hasil akhirnya sama dengan susun() pada letak itu.
+     * @param {{geser:number[],skala:number,putar:number[]}} o @param {boolean} halus meluncur ke sana, bukan langsung pindah
+     */
+    letakkan({ geser, skala, putar }, halus) {
+        const tuju = [...geser, skala, ...putar], jalan = this.letak?.some((x, i) => x !== this.letakTuju[i]);
+        this.letakTuju = tuju; if (!this.letak || !(halus || jalan) || this.kurangi.matches) this.letak = [...tuju];
+        this.#terapkan();
+    }
+    #luncur(d) {
+        if (!this.letak || !this.letak.some((x, i) => x !== this.letakTuju[i])) return;
+        const f = 1 - Math.exp(-d * 28);
+        this.letak = this.letak.map((x, i) => { const t = this.letakTuju[i]; return Math.abs(t - x) < (i === 3 ? 0.002 : 0.02) ? t : x + (t - x) * f; });
+        this.#terapkan();
+    }
+    #terapkan() {
+        const l = this.item?.h.letakBarang; if (!l) return;
+        const k = this.letak[3] / l.skala;
+        for (const { userData: u } of this.item.akar) {
+            const d = u.asal.pivot.map((x, i) => (x - l.pusat[i] - l.geser[i]) * (k - 1) + this.letak[i] - l.geser[i]);
+            u.awal.set(u.asal.awal.x - d[0], u.asal.awal.y + d[1], u.asal.awal.z + d[2]); u.putar = this.letak.slice(4); u.skala = k;
+        }
+    }
+    /** Bahan dan texture dipakai ulang selama gambarnya sama, karena menyiapkannya di kartu grafis itu berat. */
+    #bahan(gambar, bahan, bertanda) {
+        const lama = this.bahanLama;
+        if (lama && lama.px === gambar?.px && lama.bahan === bahan && lama.bertanda === bertanda) return lama.mat;
+        lama?.mat.map?.dispose(); lama?.mat.dispose();
         const dasar = { map: gambar ? this.#tekstur(gambar) : null, side: T.DoubleSide, alphaTest: bahan === "biasa" ? 0.5 : 0.01, transparent: bahan === "bening" };
         // tanpa texture: bentuknya saja, tipis, supaya tidak dikira hasil akhirnya
         if (!gambar) Object.assign(dasar, { color: "#fff6e6", alphaTest: 0, transparent: true, opacity: 0.3, depthWrite: false });
@@ -185,30 +240,27 @@ export class Panggung {
                 float nyala = ${bertanda ? "1.0 - diffuseColor.a" : "1.0"}; totalEmissiveRadiance += diffuseColor.rgb * nyala; diffuseColor.rgb *= 1.0 - nyala; diffuseColor.a = 1.0;`); };
             mat.customProgramCacheKey = () => `nyala${Number(Boolean(bertanda))}`;
         }
-        const peta = {}, akar = [];
-        for (const b of g.bones) {
-            if (BADAN[b.name]) continue;
-            const a = (BADAN[b.parent] ?? g.bones.find((x) => x.name === b.parent)).pivot, w = new T.Group();
-            w.rotation.order = "ZYX"; w.position.set(-(b.pivot[0] - a[0]), b.pivot[1] - a[1], b.pivot[2] - a[2]);
-            w.userData = { awal: w.position.clone(), putar: b.rotation ?? [0, 0, 0] };
-            if (BADAN[b.parent]) { this.tulang[b.parent].add(w); akar.push(w); } else peta[b.parent].add(w);
-            if (b.cubes?.length) { const m = new T.Mesh(bentuk(b.cubes, b.pivot, tw, th), mat); m.castShadow = m.receiveShadow = Boolean(gambar); w.add(m); }
-            peta[b.name] = w;
-        }
-        this.item = { h, peta, akar, mat, id: g.description.identifier.split(".").pop() };
-        this.#gerak(0); this.#bingkai(h.kotak);
+        this.bahanLama = { px: gambar?.px, bahan, bertanda, mat };
+        return mat;
     }
     /** Mundurkan kamera secukupnya supaya barang besar tidak terpotong. */
-    #bingkai(k) {
+    #bingkai(k, langsung) {
         const atas = Math.max(33, Math.min(90, k.max[1])), bawah = Math.min(-5, Math.max(-40, k.min[1])), lebar = Math.min(110, 2 * Math.max(9, ...[0, 2].flatMap((i) => [Math.abs(k.min[i]), Math.abs(k.max[i])])));
         const jauh = Math.max((atas - bawah) * 1.3, lebar * 1.05) / (2 * Math.tan(14 * R));
         if (this.pas && Math.abs(this.pas - jauh) < 6) return;
-        this.pas = jauh; this.sudut.jauh = Math.min(240, jauh); this.pusat.y = (atas + bawah) / 2 - (atas - bawah) * 0.04;
+        this.pas = jauh; this.tuju = { jauh: Math.min(240, jauh), y: (atas + bawah) / 2 - (atas - bawah) * 0.04 };
+        if (langsung || this.kurangi.matches) this.#dekati(1);
+    }
+    /** Kamera menyusul bingkainya pelan-pelan, supaya tidak melompat. */
+    #dekati(f) {
+        const t = this.tuju; if (!t) return;
+        this.sudut.jauh += (t.jauh - this.sudut.jauh) * f; this.pusat.y += (t.y - this.pusat.y) * f;
+        if (f === 1 || Math.abs(t.jauh - this.sudut.jauh) + Math.abs(t.y - this.pusat.y) < 0.05) this.tuju = null;
     }
     lepas() {
         if (!this.item) return;
         for (const a of this.item.akar) { a.removeFromParent(); a.traverse((m) => m.geometry?.dispose()); }
-        this.item.mat.map?.dispose(); this.item.mat.dispose(); this.item = null;
+        this.item = null;
     }
     main(k) { this.keadaan = k; this.coba = 0; this.jam = {}; }
 
@@ -227,7 +279,7 @@ export class Panggung {
         const it = this.item;
         if (!it) return;
         const { h, peta, id } = it, awal = `animation.aksesoris.${id}.`;
-        for (const g of Object.values(peta)) { const r = g.userData.putar; g.userData.jumlah = { r: [...r], p: [0, 0, 0], s: [1, 1, 1] }; }
+        for (const g of Object.values(peta)) { const r = g.userData.putar; const k = g.userData.skala; g.userData.jumlah = { r: [...r], p: [0, 0, 0], s: [k, k, k] }; }
         const lapis = ["pukul", "kena"].includes(k) ? [k, ...(h.keadaan.diam ? ["diam"] : [])] : [h.keadaan[k] ? k : k === "lari" && h.keadaan.jalan ? "jalan" : "diam"];
         // animasi yang keadaannya sudah lewat diulang dari awal kalau masuk lagi
         const main = new Set([...h.tetap, ...lapis.flatMap((x) => h.keadaan[x] ?? [])]); for (const s of Object.keys(this.jam)) if (!main.has(s)) delete this.jam[s];
@@ -251,8 +303,10 @@ export class Panggung {
     }
 
     #gambar(d) {
+        this.#luncur(d);
         this.#gerak(this.kurangi.matches && this.keadaan === "diam" ? 0 : d);
         const luas = this.keadaan === "udara" ? 1.22 : ["terbang", "renang", "tidur"].includes(this.keadaan) ? 1.12 : 1; this.mundur += (luas - this.mundur) * (1 - Math.exp(-d * 8));
+        this.#dekati(1 - Math.exp(-d * 10));
         const { x, y, jauh } = this.sudut, j = jauh * this.mundur * Math.max(1, 0.8 / this.kamera.aspect), atas = this.pusat.y + this.naik * 0.5;
         if (this.layar.fog) { this.layar.fog.near = j + 45; this.layar.fog.far = j + 225; }
         this.kamera.position.set(this.pusat.x - Math.sin(x) * Math.cos(y) * j, atas + Math.sin(y) * j, this.pusat.z - Math.cos(x) * Math.cos(y) * j);
@@ -262,6 +316,7 @@ export class Panggung {
     /** Potret barang tanpa badan untuk ikon menu, latar tembus pandang. @returns {Promise<Uint8Array>} */
     async ikon(belakang) {
         const it = this.item; if (!it) throw new Error("belum ada barang");
+        if (this.letak) { this.letak = [...this.letakTuju]; this.#terapkan(); }
         const simpan = [this.keadaan, this.waktu, this.coba, this.langkah, { ...this.jam }];
         this.keadaan = "diam"; this.waktu = 0; this.langkah = new Langkah(); this.jam = {}; this.#gerak(0);
         const latar = this.layar.background, kabut = this.layar.fog, lihat = this.layar.children.filter((x) => x !== this.badan && !this.cahaya.includes(x));
@@ -284,7 +339,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=cd3c657a");
+        const { tulisPng } = await import("./inti/png.js?v=ce34258d");
         return tulisPng(64, 64, out);
     }
 }

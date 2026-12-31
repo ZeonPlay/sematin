@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=cd3c657a";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=cd3c657a";
+import { Galat, bulat, jadiId } from "./json.js?v=ce34258d";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=ce34258d";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -482,7 +482,7 @@ export function susun(geo, anim, o) {
         animasi: { format_version: "1.8.0", animations: animasi },
         kontrol: Object.keys(kontrol).length ? { format_version: "1.10.0", animation_controllers: kontrol } : null,
         tetap, keadaan: Object.fromEntries(keadaan), reaksiKena: keadaan.has("kena"),
-        variabel: [...semuaVariabel], catatan, kotak: k,
+        variabel: [...semuaVariabel], catatan, kotak: k, letakBarang: { pusat: c, geser, skala },
     };
 }
 
