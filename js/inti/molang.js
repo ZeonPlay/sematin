@@ -134,6 +134,7 @@ export function telitiMolang(s) {
     for (const m of k.matchAll(/\b(?:q|query)\.([a-z_]\w*)/g)) if (!TAHU.has(m[1])) h.query.push(m[1]);
     for (const m of k.matchAll(/\bmath\.([a-z_]\w*)/g)) if (!FUNGSI[m[1]]) h.fungsi.push(m[1]);
     if (/\bfor_each\b|->/.test(k)) h.fungsi.push(/for_each/.test(k) ? "for_each" : "->");
-    for (const b of belah(s)) try { susun(b); } catch { h.rusak = true; }
+    // Array.nama[...] di render controller bukan salah tulis: yang dihitung hanya isi kurungnya
+    for (const b of belah(s.replace(/\barray\.\w+\s*\[/gi, "(").replace(/\]/g, ")"))) try { susun(b); } catch { h.rusak = true; }
     return h;
 }

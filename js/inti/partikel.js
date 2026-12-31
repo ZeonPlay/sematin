@@ -1,6 +1,6 @@
 // Partikel Bedrock untuk pratinjau. Posisinya dalam blok, sumbunya sama dengan panggung: x ke kanan player, y ke atas, z ke belakang.
 // Kelakuannya mengikuti hasil ukur di dalam game: variabel milik pemancar dan dipakai bersama semua butirnya, efek dari script hanya main sekali, dan titik di tulang membalik arah atas.
-import { BATAL, molang, program } from "./molang.js?v=46ea4a81";
+import { BATAL, molang, program } from "./molang.js?v=8c25c7fa";
 
 const acak = Math.random, MAKS_BUTIR = 1000, MAKS_SEMUA = 6000, MAKS_PANCAR = 150;
 const M = "minecraft:", DUNIA = { o: [0, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], skala: 1 };

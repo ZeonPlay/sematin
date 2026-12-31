@@ -1,6 +1,6 @@
 // Memainkan barang persis seperti resource pack aslinya: rumus di file player, animation controller, render controller, dan pemicu partikel.
-import { molang, nilai, program } from "./molang.js?v=46ea4a81";
-import { NS } from "./tetapan.js?v=46ea4a81";
+import { molang, nilai, program } from "./molang.js?v=8c25c7fa";
+import { NS } from "./tetapan.js?v=8c25c7fa";
 
 const kecil = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
 const larik = (x) => Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];

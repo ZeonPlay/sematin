@@ -1,9 +1,9 @@
 // Tampilan "Lihat pesanan": pembeli membuka zip model buatannya, lalu mencoba efeknya di manekin.
-import { TULANG_BADAN, Paket } from "./inti/asli.js?v=46ea4a81";
-import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=46ea4a81";
-import { periksaKemampuan } from "./inti/kemampuan.js?v=46ea4a81";
-import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=46ea4a81";
-import { Suara } from "./inti/suara.js?v=46ea4a81";
+import { TULANG_BADAN, Paket } from "./inti/asli.js?v=8c25c7fa";
+import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=8c25c7fa";
+import { periksaKemampuan } from "./inti/kemampuan.js?v=8c25c7fa";
+import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=8c25c7fa";
+import { Suara } from "./inti/suara.js?v=8c25c7fa";
 
 const rapi = (s) => String(s).split(":").pop().split(".").pop().replace(/[_-]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const SIMPAN = ["barang", "aktif", "langkah", "tekstur", "anim", "peta", "sumber", "semuaAnim", "paket", "petaPartikel", "rumus", "hasil"];
