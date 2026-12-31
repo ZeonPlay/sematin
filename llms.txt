@@ -2,7 +2,7 @@
 
 > Sematin memasang model Blockbench (model, texture, animasi) ke badan player di addon Minecraft Bedrock "Cosmetic Laughtale". Ada webnya untuk manusia, dan ada server MCP untuk AI.
 
-File ini untuk AI yang diberi link https://zeonplay.github.io/sematin/ oleh pemakainya. Halaman web itu tidak bisa dipakai lewat fetch. Yang kamu butuhkan adalah server MCP-nya, yang berjalan di komputer pemakai. Kode sumbernya terbuka: https://github.com/ZeonPlay/sematin
+File ini untuk AI apa pun (Codex, Claude, Gemini, dan lainnya) yang diberi link https://zeonplay.github.io/sematin/ oleh pemakainya. Halaman web itu tidak bisa dipakai lewat fetch. Yang kamu butuhkan adalah server MCP-nya, yang berjalan di komputer pemakai. Kode sumbernya terbuka: https://github.com/ZeonPlay/sematin
 
 ## Kalau pemakai minta MCP-nya dipasang
 
@@ -16,7 +16,22 @@ Kamu perlu bisa menjalankan perintah di komputer pemakai. Kalau tidak bisa (misa
    git clone https://github.com/ZeonPlay/sematin.git
    ```
 
-4. Daftarkan dengan letak lengkap ke file-nya. Contoh di Windows: `C:/Users/nama/sematin/mcp/sematin-mcp.mjs`.
+4. Daftarkan ke aplikasi yang sedang kamu pakai, dengan letak lengkap ke file-nya. Contoh letak di Windows: `C:/Users/nama/sematin/mcp/sematin-mcp.mjs`. Pakai garis miring biasa (`/`), bukan `\`.
+
+   Codex (CLI, ekstensi IDE, dan aplikasi desktop memakai pengaturan yang sama):
+
+   ```
+   codex mcp add sematin -- node "LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"
+   ```
+
+   Kalau perintah `codex` tidak ada, tulis langsung di `~/.codex/config.toml` (Windows: `C:/Users/nama/.codex/config.toml`):
+
+   ```toml
+   [mcp_servers.sematin]
+   command = "node"
+   args = ["LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"]
+   tool_timeout_sec = 120
+   ```
 
    Claude Code:
 
@@ -24,16 +39,28 @@ Kamu perlu bisa menjalankan perintah di komputer pemakai. Kalau tidak bisa (misa
    claude mcp add sematin --scope user -- node "LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"
    ```
 
-   Aplikasi lain yang mendukung MCP, di file pengaturan MCP-nya (gabungkan, jangan hapus isi yang sudah ada):
+   Gemini CLI:
+
+   ```
+   gemini mcp add --scope user sematin node "LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"
+   ```
+
+   Aplikasi lain yang mendukung MCP lokal (stdio): isi `command` dengan `node` dan `args` dengan letak file itu. Bentuk yang paling umum, di file pengaturan MCP-nya (gabungkan, jangan hapus isi yang sudah ada):
 
    ```json
    { "mcpServers": { "sematin": { "command": "node", "args": ["LETAK_LENGKAP/sematin/mcp/sematin-mcp.mjs"] } } }
    ```
 
-5. Pastikan tersambung. Di Claude Code: `claude mcp get sematin`.
+   Nama kunci dan letak file pengaturannya bisa berbeda di tiap aplikasi, jadi cek dokumentasinya.
+
+5. Pastikan terdaftar: `codex mcp get sematin`, `claude mcp get sematin`, atau `gemini mcp list`.
 6. Minta pemakai membuka sesi baru, karena alat dari server baru biasanya belum muncul di sesi yang sedang berjalan.
 
 Kalau browsernya tidak ketemu, isi variabel lingkungan `SEMATIN_BROWSER` dengan letak programnya.
+
+Kalau alatnya berhenti karena terlalu lama di Codex, isi `tool_timeout_sec = 120` seperti contoh di atas. Bawaannya 60 detik.
+
+Tidak bisa memakai MCP, tapi bisa membaca file? Aturan membuat modelnya ada di [Panduan](https://zeonplay.github.io/sematin/panduan.html), dan hasilnya bisa dipasang pemakai lewat webnya.
 
 ## Setelah terpasang
 

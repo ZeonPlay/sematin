@@ -40,10 +40,12 @@ Cara termudah: kirim https://zeonplay.github.io/sematin/ ke AI-mu dan minta "pas
 
 Yang dibutuhkan: seluruh isi repo ini, Node 18 ke atas, dan Chrome, Edge, Brave, atau Chromium. Tidak perlu `npm install`.
 
-Claude Code:
+Server ini memakai MCP lokal (stdio) biasa, jadi tidak terikat satu AI. Ganti `/letak` dengan letak repo ini:
 
-```
-claude mcp add sematin --scope user -- node /letak/sematin/mcp/sematin-mcp.mjs
+```sh
+codex mcp add sematin -- node /letak/sematin/mcp/sematin-mcp.mjs                  # Codex
+claude mcp add sematin --scope user -- node /letak/sematin/mcp/sematin-mcp.mjs    # Claude Code
+gemini mcp add --scope user sematin node /letak/sematin/mcp/sematin-mcp.mjs       # Gemini CLI
 ```
 
 Aplikasi lain yang mendukung MCP:
