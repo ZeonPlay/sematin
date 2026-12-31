@@ -17,6 +17,10 @@ h1, h2 { font-family: Bricolage, Figtree, sans-serif; font-weight: 500; text-wra
 .atas { height: 56px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; }
 .merek { display: flex; align-items: center; gap: 8px; font: 600 18px/1 Bricolage, sans-serif; color: inherit; text-decoration: none; }
 .atas nav { display: flex; gap: 4px; }
+.moda { padding: 4px; border-radius: 12px; background: var(--angkat); }
+.moda a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 8px; color: var(--redup); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color .15s var(--lengkung), color .15s var(--lengkung); }
+.moda a:hover { color: var(--teks); }
+.moda a[aria-current=page] { background: var(--kartu); color: var(--teks); }
 
 .tombol { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--angkat); font-weight: 500; font-size: 14px; line-height: 20px; text-decoration: none; color: var(--teks); cursor: pointer; white-space: nowrap; transition: background-color .15s var(--lengkung), color .15s var(--lengkung), transform .15s var(--lengkung); }
 .tombol:hover { background: #e2d4be; }
@@ -174,6 +178,22 @@ details > div { display: grid; gap: 16px; padding-top: 12px; }
 .anim { display: grid; grid-template-columns: minmax(0, 1fr) 192px; gap: 12px; align-items: center; font-size: 14px; }
 .anim > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* buat sendiri */
+.racik .kaki { padding-left: 44px; }
+.belah { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 8px; border-radius: 12px; background: var(--angkat); }
+.belah button { min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--redup); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s var(--lengkung), color .15s var(--lengkung); }
+.belah button:hover { color: var(--teks); }
+.belah button[aria-pressed=true] { background: var(--kartu); color: var(--teks); }
+.kartu-daftar { display: grid; gap: 12px; }
+.kartu { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--garis2); border-radius: 12px; }
+.kepala-kartu { display: flex; align-items: center; gap: 4px; }
+.kepala-kartu b { flex: 1; font-weight: 500; }
+.kepala-kartu .tombol { min-height: 32px; }
+.sepi.kotak { background: none; }
+input[type=color] { width: 100%; height: 40px; padding: 4px; border: 1px solid var(--garis2); border-radius: 8px; background: #fff; cursor: pointer; }
+.urut { padding-left: 16px; display: grid; gap: 8px; }
+.kiri { justify-self: start; }
+
 /* label gantung seperti di toko */
 .label { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px 20px 16px 44px; border-radius: 12px; background: #2e2018; color: #f3e6d3; }
 .label::before { content: ""; position: absolute; left: 16px; top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--kartu); }
@@ -237,7 +257,11 @@ dialog::backdrop { background: rgb(42 29 20 / .45); }
   .alat .kanan { justify-content: flex-end; }
   #bunyi { width: 36px; padding: 0; }
   #bunyi span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .atas { height: auto; padding: 8px 16px 12px; flex-wrap: wrap; row-gap: 8px; }
   .atas nav .tombol { padding: 0 8px; }
+  .moda { order: 1; width: 100%; }
+  .moda a { flex: 1; justify-content: center; padding: 0 4px; }
+  .racik .kaki { padding-left: 0; }
   .langkah > li { padding-left: 40px; }
   .badan { padding: 16px; margin-left: -40px; position: relative; }
   .polos .badan { margin-left: 0; }
@@ -263,3 +287,4 @@ dialog::backdrop { background: rgb(42 29 20 / .45); }
 .panduan td, .panduan th { text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--garis); vertical-align: top; font-weight: 400; color: var(--redup); }
 .panduan th { color: var(--teks); font-weight: 500; }
 code { font: 14px ui-monospace, Menlo, Consolas, monospace; background: var(--angkat); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.urut code { display: block; margin-top: 4px; padding: 8px; user-select: all; }

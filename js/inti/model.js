@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=15f737a7";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=15f737a7";
+import { Galat, bulat, jadiId } from "./json.js?v=5c53c8ec";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=5c53c8ec";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -181,7 +181,7 @@ export function batas(bones, saring = () => true) {
 
 const dekat = (a, b, e = 0.3) => a.every((x, i) => Math.abs(x - b[i]) <= e);
 /** Buang badan player yang ikut terekspor sebagai acuan. */
-function buangAcuan(bones, utuh = false) {
+export function buangAcuan(bones, utuh = false) {
     if (utuh) return { bones, dibuang: 0 };
     const cocok = new Map();
     for (const b of bones) for (const c of b.cubes) {

@@ -1,9 +1,10 @@
 // Tampilan "Lihat pesanan": pembeli membuka zip model buatannya, lalu mencoba efeknya di manekin.
-import { TULANG_BADAN, Paket } from "./inti/asli.js?v=15f737a7";
-import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=15f737a7";
-import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=15f737a7";
-import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=15f737a7";
-import { Suara } from "./inti/suara.js?v=15f737a7";
+import { TULANG_BADAN, Paket } from "./inti/asli.js?v=5c53c8ec";
+import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=5c53c8ec";
+import { denganBunyi } from "./inti/racik.js?v=5c53c8ec";
+import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=5c53c8ec";
+import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=5c53c8ec";
+import { Suara } from "./inti/suara.js?v=5c53c8ec";
 
 const rapi = (s) => String(s).split(":").pop().split(".").pop().replace(/[_-]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const SIMPAN = ["barang", "aktif", "langkah", "tekstur", "anim", "peta", "sumber", "semuaAnim", "paket", "petaPartikel", "rumus", "hasil"];
@@ -22,24 +23,29 @@ export function buatPesanan(a) {
     const panggung = () => a.panggung();
     const kosong = () => ({ barang: [], aktif: 0, langkah: 1, tekstur: [], anim: [], peta: {}, sumber: { deskripsi: [], rc: {}, kontrol: {}, partikel: {} }, semuaAnim: new Map(), paket: null, petaPartikel: new Map(), rumus: null, hasil: null });
 
-    function buka() {
-        if (P()) return; simpanan = Object.fromEntries(SIMPAN.map((k) => [k, S[k]]));
-        Object.assign(S, kosong()); S.pesanan = baru();
-        document.title = "Lihat pesanan, Sematin"; document.body.classList.add("pesanan"); panggung()?.pameran(true); a.segar();
+    /** @param {boolean} racik buat sendiri, bukan melihat zip jadi */
+    function buka(racik) {
+        if (P()) { if (Boolean(P().racik) === racik) return; tutup(); } simpanan = Object.fromEntries(SIMPAN.map((k) => [k, S[k]]));
+        Object.assign(S, kosong()); S.pesanan = baru({ racik });
+        document.title = racik ? "Buat sendiri, Sematin" : "Lihat pesanan, Sematin"; document.body.classList.add("pesanan"); document.body.classList.toggle("racik", racik); panggung()?.pameran(true); a.segar();
+        if (racik && a.racik.R.berkas.length) a.terima(a.racik.R.berkas);
     }
     function tutup() {
-        if (!P()) return; P().suara?.tutup(); const pg = panggung(); if (pg) { pg.pameran(false); pg.onSuara = null; } $("#mata").hidden = $("#bunyi").hidden = true; $("#balik").hidden = false; Object.assign(S, simpanan); S.pesanan = null; simpanan = null; jalan = -1;
-        document.body.classList.remove("pesanan"); document.title = "Sematin: pasang model Blockbench ke player"; a.segar();
+        if (!P()) return; a.racik.keluar(); P().suara?.tutup(); const pg = panggung(); if (pg) { pg.orangPertama(false); $("#mata").setAttribute("aria-pressed", "false"); pg.berhenti(); pg.tetapkan([]); pg.tambahan([]); pg.pameran(false); pg.onSuara = null; } $("#mata").hidden = $("#bunyi").hidden = true; $("#balik").hidden = false; Object.assign(S, simpanan); S.pesanan = null; simpanan = null; jalan = -1;
+        document.body.classList.remove("pesanan", "racik"); document.title = "Sematin: pasang model Blockbench ke player"; a.segar();
     }
+    /** Kosongkan panggung dan daftarnya, tapi tetap di halaman yang sama. */
+    function kosongkan() { jalan = -1; P().suara?.tutup(); P().suara = null; const pg = panggung(); if (pg) { pg.berhenti(); pg.tetapkan([]); pg.tambahan([]); } const i = S.aktif; Object.assign(S, kosong()); S.aktif = i; }
     /** Mulai dari kosong tiap ada zip baru. @returns file di dalamnya */
     async function bongkar(file) {
         const h = await kerja("bongkar", { file }); jalan = -1; P().suara?.tutup(); { const pg = panggung(); if (pg) { pg.berhenti(); pg.tetapkan([]); pg.tambahan([]); pg.orangPertama(false); } }
-        Object.assign(S, kosong()); S.pesanan = baru({ zip: h.interaksi, skrip: h.skrip, namaZip: file.length === 1 ? file[0].nama.split("/").pop().replace(/\.\w+$/, "") : "" });
+        Object.assign(S, kosong()); S.pesanan = baru({ zip: h.interaksi, skrip: h.skrip && !h.racikan, racikan: h.racikan, asal: h.asal, isiZip: h.file, namaZip: file.length === 1 ? file[0].nama.split("/").pop().replace(/\.\w+$/, "") : "" });
         return h.file;
     }
     /** Pisahkan yang dipakai di badan, yang dipegang, dan entity lepas yang hanya muncul lewat efek. */
     async function susun(h) {
         const p = P(), z = p.zip, { entitas, suara, blok, blokRp, gambarBlok, bergilir } = h.paket, desk = S.sumber.deskripsi, kecil = (x) => String(x).toLowerCase(), id = (d) => kecil(d.identifier), geo = (d) => Object.values(d.geometry ?? {}).map(kecil);
+        if (p.racikan?.bunyi?.length && desk.length === 1) { const t = denganBunyi(desk[0], Object.fromEntries(S.semuaAnim), S.sumber.kontrol, p.racikan.bunyi); Object.assign(desk[0], t.d); S.semuaAnim = new Map(Object.entries(t.animasi)); S.sumber.kontrol = t.kontrol; p.alias = t.alias; S.paket = null; }
         S.paket ??= new Paket(S.sumber, S.semuaAnim); p.suara = new Suara(suara); p.suara.senyap = senyap; p.blokRp = blokRp;
         const cari = (g) => S.barang.find((b) => b.geo[0].id.toLowerCase() === g), dipegang = new Set(desk.filter((d) => d.jenis === "pegang").flatMap(geo)), badan = new Set([...dipegang, ...desk.filter((d) => d.jenis === "player").flatMap(geo)]), milikEntity = new Set(desk.filter((d) => d.jenis === "entity").flatMap(geo));
         // beberapa item atau entity boleh memakai bentuk yang sama dengan gambar berbeda, jadi masing-masing dapat barangnya sendiri
@@ -74,7 +80,7 @@ export function buatPesanan(a) {
         const punyaLain = new Set(desk.filter((d) => d.jenis !== "player").flatMap((d) => Object.values(d.animations ?? {}))), dariPlayer = new Set(S.paket.badan()?.daftar.map((x) => x.a) ?? []);
         p.gaya = gayaOtomatis(semuaAnim.filter(([n, x]) => { const t = Object.keys(x?.bones ?? {}).map(kecil); return t.length && t.every((y) => TULANG_BADAN.has(y) || /^(left|right)item$/.test(y)) && !punyaLain.has(n) && !dariPlayer.has(x) && !S.paket.bawaan.has(x); }));
         p.interaksi = z?.interaksi.length ? z.interaksi : [...interaksiOtomatis([...p.entity].filter(([, x]) => !utama.has(x.b)).map(([k, x]) => ({ id: k, nama: x.nama, lama: x.lama, ukuran: x.ukuran }))), ...p.gaya];
-        p.suara.pakai = suaraDipakai(h.paket, semuaAnim, p.interaksi).filter((n) => p.suara.periksa(n) === "tiruan"); p.bunyi = [...bunyi.filter((n) => !p.suara.periksa(n)), ...p.suara.pakai];
+        p.suara.pakai = [...new Set([...suaraDipakai(h.paket, semuaAnim, p.interaksi), ...[...p.alias?.values() ?? []].map((x) => x.isi)])].filter((n) => p.suara.periksa(n) === "tiruan"); p.bunyi = [...bunyi.filter((n) => !p.suara.periksa(n)), ...p.suara.pakai];
         // semua gambar dibaca sekarang, supaya efeknya langsung muncul waktu ditekan
         for (const [k, x] of p.entity) { x.pemain = S.paket?.lahir(x.b.geo[0].id, k) ?? null; x.lapisan = await lapisan(x.pemain, x.b); }
         p.partikel = Object.keys(S.sumber.partikel); p.pengganti = p.partikel.filter((k) => cariPartikel(S.sumber.partikel[k].description?.basic_render_parameters?.texture)?.pengganti).length;
@@ -88,10 +94,10 @@ export function buatPesanan(a) {
     const adaIsi = (h) => Object.keys(h.paket.partikel).length > 0 || Object.keys(h.paket.suara.daftar).length > 0 || h.anim.some((a) => a.anim.some((x) => Object.keys(x.isi?.bones ?? {}).some((n) => TULANG_BADAN.has(n.toLowerCase()))));
     /** Bagian panggung yang tidak bergantung pada barangnya: suara dan gerak badan. */
     function siapkan() {
-        const pg = panggung(), p = P(); if (!pg) return; pg.onSuara = (n, o) => P()?.suara?.putar(n, o);
+        const pg = panggung(), p = P(); if (!pg) return; pg.onSuara = (n, o) => { const x = P()?.alias?.get(n); P()?.suara?.putar(x?.isi ?? n, x ?? o); };
         if (S.paket && p.gayaDari !== S.paket) { p.gayaDari = S.paket; pg.gaya({ pemain: S.paket.badan() ?? S.paket.polos(), anim: S.semuaAnim }); } else if (!S.paket) pg.gaya(null);
     }
-    const terpakai = () => P().bersama ? S.barang.filter((b) => P().pakai.has(b)) : [S.barang[S.aktif]].filter(Boolean);
+    const terpakai = () => P().racik ? [a.racik.R.hasil].filter(Boolean) : P().bersama ? S.barang.filter((b) => P().pakai.has(b)) : [S.barang[S.aktif]].filter(Boolean);
     /** Bagi barang ke tangan. Barang pertama di kanan, kedua di kiri, kecuali tangannya sudah ditentukan. */
     function keTangan(daftar) {
         const p = P(), bebas = ["kanan", "kiri"], h = [];
@@ -188,7 +194,7 @@ export function buatPesanan(a) {
                 p.bunyi.length > 0 && lipat("Dengarkan suaranya satu per satu", el("div", { className: "daftar-efek" }, p.bunyi.slice(0, 60).map((k, i) => tombolEfek({ nama: p.suara.pakai.includes(k) ? k : rapi(k), keterangan: p.suara.pakai.includes(k) ? "Tiruan suara bawaan Minecraft" : "", model: "", lama: 1.5, langkah: [{ detik: 0, suara: k }] }, n1 + i)))),
                 p.pengganti > 0 && el("p", { className: "ket" }, `${p.pengganti} partikel memakai gambar bawaan Minecraft. Di sini diganti titik kecil`),
                 p.catatan.length > 0 && lipat(`Yang belum sama dengan di game (${p.catatan.length})`, el("ul", { className: "beda" }, p.catatan.map((x) => el("li", {}, x))))),
-            el("div", { className: "lanjut" }, pilih("Buka zip lain", "kedua"))));
+            el("div", { className: "lanjut" }, pilih("Buka zip lain", "kedua"), S.barang.length > 0 && (p.racikan || !S.sumber.deskripsi.length) && tombol("Atur sendiri", () => { a.racik.bawa(p.racikan ? p.asal : p.isiZip, p.racikan && new Map([[p.racikan.geometry, p.racikan.atur]])); location.hash = "buat"; }, "kedua"))));
     }
-    return { saat, buka, tutup, bongkar, susun, adaIsi, siapkan, tampil, gambar };
+    return { kosongkan, mata, tulisBunyi, senyap: () => senyap, saat, buka, tutup, bongkar, susun, adaIsi, siapkan, tampil, gambar };
 }

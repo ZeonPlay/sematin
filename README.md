@@ -12,6 +12,8 @@ Masukkan `.geo.json` (atau `.bbmodel`), `.png`, `.animation.json`, dan `cosmetic
 
 Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Addon-nya sendiri tidak ada di repo ini.
 
+**Buat sendiri:** https://zeonplay.github.io/sematin/#buat menyusun model, gambar, animasi, partikel, dan suara yang terpisah menjadi addon berisi satu item. Attachable, animation controller, dan script suaranya ditulis otomatis, dan pratinjaunya memakai hasil yang sama.
+
 **Lihat pesanan:** pembeli membuka https://zeonplay.github.io/sematin/#lihat, memasukkan zip modelnya, lalu mencoba efeknya di manekin: entity, partikel, suara, emote, armor, block, dan barang di tangan kanan atau kiri, juga dari sudut pandang orang pertama. Yang tidak bisa ditiru disebutkan di layarnya. Urutannya ditulis di `interaksi.json` ([formatnya](https://zeonplay.github.io/sematin/panduan.html#pesanan)). Script dari zip tidak pernah dijalankan.
 
 ## Isi
@@ -22,6 +24,7 @@ Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Ad
 | `js/pekerja.js` | Web Worker yang menjalankan mesin |
 | `js/panggung.js` | Manekin 3D, dimuat belakangan |
 | `js/app.js` | Tampilan pemasangan |
+| `js/racik.js`, `js/inti/racik.js` | Buat sendiri: tampilannya, dan penulis addon-nya |
 | `js/pesanan.js` | Tampilan Lihat pesanan |
 | `uji/` | Uji skenario dengan addon tiruan |
 

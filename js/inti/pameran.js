@@ -1,5 +1,5 @@
 // Membaca interaksi.json: urutan efek yang di game dijalankan script. Isinya cuma data, tidak ada kode dari zip yang dijalankan.
-import { Galat } from "./json.js?v=15f737a7";
+import { Galat } from "./json.js?v=5c53c8ec";
 
 const GERAKAN = ["diam", "jalan", "lari", "jongkok", "udara", "terbang", "pukul", "kena", "renang", "tidur", "naik"];
 const TANGAN = ["kanan", "kiri", "dua"];

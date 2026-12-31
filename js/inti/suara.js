@@ -1,5 +1,5 @@
 // Suara dari resource pack: sound_definitions.json menunjuk ke file ogg atau wav.
-import { adaTiruan, buatTiruan } from "./tiruan.js?v=15f737a7";
+import { adaTiruan, buatTiruan } from "./tiruan.js?v=5c53c8ec";
 
 const acak = (x, d) => Array.isArray(x) ? Number(x[0]) + Math.random() * (Number(x[1]) - Number(x[0])) : Number.isFinite(Number(x)) && x !== undefined && x !== null ? Number(x) : d;
 
@@ -7,6 +7,8 @@ export class Suara {
     /** @param {{berkas:{jalur:string,jenis:string,blob:Blob}[], daftar:Record<string,any>}} isi */
     constructor(isi) { this.isi = isi; this.siap = new Map(); this.senyap = false; this.hidup = new Set(); this.terakhir = new Map(); this.pakai = []; this.gagal = []; }
     #berkas(nama) { const n = `/${String(nama).toLowerCase().replace(/\.\w+$/, "")}`; return this.isi.berkas.find((f) => f.jalur.endsWith(n)); }
+    /** File pertama dari sebuah suara, kalau memang punya pemakai sendiri. */
+    berkasDari(id) { const s = this.isi.daftar[id]?.sounds?.[0]; return s ? this.#berkas(typeof s === "string" ? s : s.name) : undefined; }
     /** Apa yang membuat suara ini tidak terdengar di sini. Kosong berarti aman. @param {string} id @returns {""|"tiruan"|"bawaan"|"berkas"|"fsb"} */
     periksa(id) {
         const d = this.isi.daftar[id]; if (!d) return adaTiruan(id) ? "tiruan" : "bawaan";
