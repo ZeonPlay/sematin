@@ -1,5 +1,5 @@
 // Block custom: bentuk, gambar tiap sisi, dan permutasinya menurut state.
-import { molang } from "./molang.js?v=4852b49a";
+import { molang } from "./molang.js?v=4e499840";
 
 const SISI = ["north", "east", "south", "west", "up", "down"], ANGKUT = /^minecraft:(geometry\.full_block|unit_cube)$/;
 const muka = (sisi) => Object.fromEntries(sisi.map((s) => [s, { uv: [0, 0], uv_size: [16, 16], material_instance: s }])), rangka = (id, cubes) => ({ id, tw: 16, th: 16, utuh: true, bones: [{ name: "block", pivot: [0, 0, 0], rotation: [0, 0, 0], cubes }] });

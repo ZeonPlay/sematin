@@ -2,101 +2,252 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panduan Sematin</title><meta name="description" content="Dari model di Blockbench sampai dipakai di Minecraft">
-<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=4852b49a">
+<title>Panduan Sematin</title><meta name="description" content="Dari model di Blockbench sampai dipakai di Minecraft, dicoba langsung di manekin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f4ece0"><script src="js/lokal.js?v=4e499840"></script><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=4e499840">
 </head>
 <body>
 <header class="atas"><a class="merek" href="index.html"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a><nav><a class="tombol sepi" href="index.html">Kembali memasang</a></nav></header>
 <main class="panduan">
-<h1>Dari Blockbench sampai dipakai di Minecraft</h1>
-<p>Kamu cukup bisa membuat model. Sisanya diurus Sematin.</p>
-
-<h2>1. Buat modelnya</h2>
-<ol>
-<li>Buka template di Blockbench. Isinya badan player sebagai acuan, dengan tulang <code>head</code>, <code>body</code>, tangan, dan kaki.</li>
-<li>Taruh kubusmu di dalam tulang yang sesuai. Topi di <code>head</code>, tas di <code>body</code>.</li>
-<li>Bagian yang mau digerakkan diberi tulang sendiri di dalamnya, dengan titik putar di engselnya.</li>
-</ol>
-<p>Badan acuannya tidak perlu dihapus. Sematin membuangnya sendiri. Tanpa template pun bisa: model yang dibuat di titik nol akan dipindahkan ke tempatnya.</p>
-<a class="tombol" href="berkas/template-sematin.bbmodel" download>Unduh template</a>
-
-<h2>2. Ekspor</h2>
-<table>
-<tr><th>Yang diekspor</th><th>Di Blockbench</th></tr>
-<tr><td>Model <code>.geo.json</code></td><td>File, Export, Export Bedrock Geometry</td></tr>
-<tr><td>Texture <code>.png</code></td><td>Klik kanan texture, Save As</td></tr>
-<tr><td>Animasi <code>.animation.json</code></td><td>Tab Animate, menu Animation, Export Animations</td></tr>
-</table>
-<p>Beri nama yang sama, misalnya <code>topi.geo.json</code>, <code>topi.png</code>, dan <code>topi.animation.json</code>. Kalau memasukkan banyak model sekaligus, pasangannya dicocokkan dari nama itu.</p>
-
-<h2>3. Pasang di Sematin</h2>
-<ol>
-<li>Tarik semua file tadi ke halaman utama, bersama <code>cosmetic_laughtale.mcaddon</code> yang terbaru.</li>
-<li>Pilih dipakai di mana, geser sampai pas di manekin. Mau lihat di karaktermu sendiri? Tekan <b>Pakai skin-mu</b>. Skin itu hanya untuk pratinjau, tidak masuk ke addon.</li>
-<li>Pilih kapan tiap animasi main: selalu, saat jalan, saat memukul, saat kena pukul, dan lainnya.</li>
-<li>Isi nama, tier, dan harga. Ikon toko dipotret otomatis.</li>
-<li>Tekan <b>Pasang ke addon</b>, lalu <b>Unduh addon</b>.</li>
-</ol>
-
-<h2>4. Pasang di Minecraft</h2>
-<ol>
-<li>Tutup Minecraft, lalu buka file <code>.mcaddon</code> yang diunduh.</li>
-<li>Buka pengaturan dunia, aktifkan BP dan RP versi baru. Cosmetic Laughtale memakai Beta APIs, jadi eksperimen itu harus menyala.</li>
-<li>Masuk, ketik <code>/cosmetic</code>. Player dengan tag <code>admin</code> bisa memakai semua barang tanpa membeli.</li>
-</ol>
-
-<h2 id="server">5. Pasang di server</h2>
-<ol>
-<li>Matikan server dan cadangkan folder pack yang lama.</li>
-<li>Ubah akhiran <code>.mcaddon</code> menjadi <code>.zip</code>, lalu ekstrak. Isinya folder BP dan RP.</li>
-<li>Ganti isi folder pack di <code>behavior_packs</code> dan <code>resource_packs</code> dengan yang baru.</li>
-<li>Samakan nomor versi di <code>world_behavior_packs.json</code> dan <code>world_resource_packs.json</code> dalam folder dunia. Angkanya ada di langkah terakhir Sematin, bagian Rincian.</li>
-<li>Nyalakan server.</li>
-</ol>
-
-<h2>Dipakai tanpa internet</h2>
-<p>Buka Sematin sekali saat ada internet. Setelah muncul tulisan <b>Sudah tersimpan di browser ini</b> di bawah halaman utama, alamat yang sama bisa dibuka tanpa internet.</p>
-<p>Mau disimpan sebagai file atau dikirim ke teman? Tekan <b>Unduh versi satu file</b> di halaman utama, lalu klik dua kali <code>sematin-offline.html</code>. File itu tidak memperbarui diri, jadi unduh lagi kalau webnya berubah.</p>
-
-<h2>Kalau addon-nya diperbarui orang lain</h2>
-<p>Addon versi baru dari orang lain belum berisi barangmu. Buka addon baru itu di Sematin, tekan <b>Isi addon</b>, lalu <b>Ambil barang dari addon lama</b>. Pilih addon terakhir yang kamu unduh, semua barangmu dipasang ulang.</p>
-<p>Barang dari Sematin tidak ikut masuk ke proyek sumber yang dibangun dengan <code>build.py</code>. Setelah proyek itu dibangun ulang, lakukan langkah yang sama.</p>
-
-<h2>Kalau ada yang aneh</h2>
-<table>
-<tr><th>Yang terlihat</th><th>Penyebab dan obatnya</th></tr>
-<tr><td>Barang tidak muncul di toko</td><td>Versi lama masih aktif. Cek nomor versi pack di pengaturan dunia</td></tr>
-<tr><td>Barang tidak terlihat di badan</td><td>Ada pack lain yang mengubah file player dan posisinya di atas. Naikkan Cosmetic Laughtale ke paling atas</td></tr>
-<tr><td>Warnanya bergeser</td><td>Ukuran texture di Blockbench berbeda dengan PNG-nya. Samakan, lalu ekspor lagi</td></tr>
-<tr><td>Bagian model hilang</td><td>Bagian itu memakai mesh di file .bbmodel. Ubah menjadi kubus di Blockbench</td></tr>
-<tr><td>Animasi barang lama diam di manekin</td><td>Yang dimasukkan baru folder models. Pilih folder RP-nya yang lengkap, karena rumus gerakannya ada di file player</td></tr>
-<tr><td>Animasi tidak main</td><td>Nama tulang di animasi berbeda dengan di model. Ekspor keduanya dari proyek yang sama</td></tr>
-<tr><td>Salah pasang</td><td>Buka addon-nya lagi, tekan Isi addon, lalu Sunting atau Hapus</td></tr>
-</table>
-
-<h2>Batasnya</h2>
+<section class="panggung" id="peraga" aria-label="Peragaan">
+<canvas id="kanvas-panduan" tabindex="0" aria-label="Manekin 3D. Geser untuk memutar"></canvas>
+<p class="siap" id="siap-panduan">Menyiapkan manekin</p>
+<p class="tanpa" id="cerita" hidden></p>
+<div class="alat"><div></div><div><button type="button" class="tombol kaca" id="balik-panduan"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#flip-horizontal-2"/></svg><span>Lihat belakang</span></button></div></div>
+<div class="pohon" id="pohon" hidden>
+<p class="sub">Folder server</p>
 <ul>
-<li>Sematin bekerja untuk addon Cosmetic Laughtale, bukan sembarang addon.</li>
-<li>Partikel, suara, dan senjata khusus belum bisa dipasang dari sini.</li>
-<li>Manekin mendekati gerakan di game, tapi tidak persis sama. Selalu coba di dunia uji sebelum dipasang ke server.</li>
+<li data-bagian="unduhan"><code>cosmetic_laughtale.mcaddon</code><ul data-bagian="ekstrak"><li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>BP</li><li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>RP</li></ul></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>bedrock-server<ul>
+<li data-bagian="pack"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>behavior_packs<ul><li>Cosmetic Laughtale, isi dari BP</li></ul></li>
+<li data-bagian="pack"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>resource_packs<ul><li>Cosmetic Laughtale, isi dari RP</li></ul></li>
+<li data-bagian="dunia"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#folder-open"/></svg>worlds, nama duniamu<ul><li data-bagian="versi">world_behavior_packs.json</li><li data-bagian="versi">world_resource_packs.json</li></ul></li>
+<li data-bagian="nyala">bedrock_server</li>
+</ul></li>
 </ul>
+<p id="ket-pohon"></p>
+</div>
+</section>
+<div class="bacaan">
+<h1>Dari Blockbench sampai dipakai di Minecraft</h1>
+<p class="pembuka">Kamu cukup bisa membuat model. Tekan contohnya, manekin langsung memperagakan.</p>
+<nav class="lajur" aria-label="Pilih panduan">
+<a href="#pasang"><b>Pasang model</b><span>Dari Blockbench ke duniamu</span></a>
+<a href="#server"><b>Pasang di server</b><span>Untuk yang mengurus server</span></a>
+<a href="#pesanan"><b>Kirim ke pembeli</b><span>Zip dan efeknya</span></a>
+<a href="#tanya"><b>Tanya jawab</b><span>Kalau ada yang aneh</span></a>
+</nav>
 
-<h2 id="pesanan">Zip pesanan untuk pembeli</h2>
-<p><b>File-nya masih berantakan?</b> Tidak apa-apa. Tarik satu folder, satu zip, atau file lepas ke Lihat pesanan. Model, gambar, animasi, partikel, dan suara dicari dari isinya, bukan dari nama atau tempatnya. Kalau belum ada attachable, pilih sendiri barangnya dipakai di mana dan kapan animasinya main. Pilihan itu hanya untuk melihat, file-mu tidak diubah.</p>
-<p>Pembeli membuka <b>Lihat pesanan</b>, memasukkan zip darimu, lalu melihat modelnya di manekin dan mencoba efeknya. Alamat langsungnya diakhiri <code>#lihat</code>. File di zip itu tidak dikirim ke mana pun.</p>
-<p>Isi zip-nya sama dengan resource pack, cukup bagian milik model itu. Kosmetik, armor, senjata, entity, block, dan emote semuanya bisa:</p>
-<table>
+<section id="pasang" data-lajur>
+<h2>Pasang model</h2><p class="maju" data-maju></p>
+<ol class="langkah">
+<li class="ruas" id="buat">
+<span class="kancing" aria-hidden="true">1</span>
+<h3><button type="button" class="judul" data-buka="buat"><b>Buat modelnya</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Barangmu ditaruh di tulang badan player yang sesuai, lalu ikut bergerak bersama bagian itu. Topi di kepala, tas di badan.</p>
+<div class="coba"><p class="sub">Tekan satu tulang, lihat letaknya di manekin</p>
+<div class="kerangka" id="kerangka" role="group" aria-label="Tulang di Outliner Blockbench"></div>
+<p class="ket" id="ket-tulang" aria-live="polite">Susunannya sama dengan panel Outliner di Blockbench</p></div>
+<ol>
+<li><b>Buka template.</b> Di Blockbench tekan File, Open Model, lalu pilih file template. Isinya badan player sebagai acuan.</li>
+<li><b>Taruh kubusmu.</b> Klik tulangnya di Outliner, lalu Add Cube. Kubus baru masuk ke dalam tulang itu.</li>
+<li><b>Pisahkan bagian yang bergerak.</b> Buat group baru di dalam tulang tadi, lalu geser titik putarnya ke engsel. Pada contoh, <code>bulu</code> berputar dari pangkalnya, bukan dari tengahnya.</li>
+</ol>
+<ul class="catatan">
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Badan acuannya tidak perlu dihapus. Sematin membuangnya sendiri.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Tanpa template juga bisa. Model yang dibuat di titik nol akan dipindahkan ke tempatnya.</span></li>
+</ul>
+<a class="tombol" href="berkas/template-sematin.bbmodel" download><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#download"/></svg>Unduh template</a>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="ekspor">Lanjut ke ekspor</button></div>
+</div>
+</li>
+<li class="ruas" id="ekspor">
+<span class="kancing" aria-hidden="true">2</span>
+<h3><button type="button" class="judul" data-buka="ekspor"><b>Ekspor tiga file</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Ada tiga file, dan tiap file membawa satu hal. Tekan satu per satu untuk melihat apa yang ditambahkannya ke manekin.</p>
+<div class="coba">
+<div class="gerakan" id="lapis" role="group" aria-label="File yang diekspor"><button type="button" data-lapis="model">Model</button><button type="button" data-lapis="texture">Texture</button><button type="button" data-lapis="animasi">Animasi</button></div>
+<div data-lapis-isi="model"><p><code>.geo.json</code> berisi bentuknya saja</p><ol class="menu"><li>File</li><li>Export</li><li>Export Bedrock Geometry</li></ol></div>
+<div data-lapis-isi="texture"><p><code>.png</code> berisi gambarnya. Tanpa file ini barangmu tampil polos</p><ol class="menu"><li>Klik kanan texture</li><li>Save As</li></ol></div>
+<div data-lapis-isi="animasi"><p><code>.animation.json</code> berisi gerakannya. Boleh tidak ada</p><ol class="menu"><li>Tab Animate</li><li>Menu Animation</li><li>Export Animations</li></ol></div>
+</div>
+<div class="coba" id="cek-nama"><p class="sub">Cek nama filemu</p>
+<p class="ket">Kalau memasukkan banyak model sekaligus, pasangannya dicocokkan dari nama. Ketik nama filemu di sini.</p>
+<div class="isian"><label for="nama-model">Model</label><input type="text" id="nama-model" value="topi.geo.json" autocomplete="off" spellcheck="false"></div>
+<div class="isian"><label for="nama-texture">Texture</label><input type="text" id="nama-texture" value="topi.png" autocomplete="off" spellcheck="false"><p class="cocok" data-hasil="texture"></p></div>
+<div class="isian"><label for="nama-animasi">Animasi</label><input type="text" id="nama-animasi" value="pedang.animation.json" autocomplete="off" spellcheck="false"><p class="cocok" data-hasil="animasi"></p></div>
+<p class="ket" id="ket-nama">Kalau modelnya cuma satu, namanya boleh beda</p></div>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="tempat">Lanjut ke letaknya</button></div>
+</div>
+</li>
+<li class="ruas" id="tempat">
+<span class="kancing" aria-hidden="true">3</span>
+<h3><button type="button" class="judul" data-buka="tempat"><b>Pilih tempatnya</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Buka halaman utama, lalu tarik semua file tadi sekaligus. Setelah itu pilih barangnya dipakai di mana. Topi contoh ini boleh kamu pindah-pindahkan.</p>
+<div class="coba"><p class="sub">Dipakai di mana</p>
+<div class="gerakan lepas-baris" id="tempat-pakai" role="group" aria-label="Tempat pakai"></div>
+<p class="ket" id="ket-tempat" aria-live="polite"></p>
+<div class="seret"><label for="naik">Naik turun</label><output id="nilai-naik" for="naik">0</output><input type="range" id="naik" min="-16" max="16" step="0.25" value="0"></div>
+<div class="seret"><label for="besar">Ukuran</label><output id="nilai-besar" for="besar">100%</output><input type="range" id="besar" min="10" max="400" step="1" value="100"></div>
+<button type="button" class="tombol" id="pas">Pas otomatis</button></div>
+<ul class="catatan">
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Angka 16 kira-kira satu block. Untuk geseran halus, tekan tombol − dan + atau ketik angkanya.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Letaknya kacau? <b>Pas otomatis</b> menempelkannya lagi, <b>Posisi asli</b> kembali ke letak di Blockbench.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Mau lihat di karaktermu? Tekan <b>Pakai skin-mu</b> di halaman utama. Skin itu hanya untuk pratinjau, tidak masuk ke addon.</span></li>
+</ul>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="gerak">Lanjut ke gerakan</button></div>
+</div>
+</li>
+<li class="ruas" id="gerak">
+<span class="kancing" aria-hidden="true">4</span>
+<h3><button type="button" class="judul" data-buka="gerak"><b>Atur gerakannya</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Tiap animasi diberi waktu mainnya. Tekan gerakan player, lalu perhatikan animasi mana yang ikut main.</p>
+<div class="coba"><p class="sub">Player sedang</p>
+<div class="gerakan lepas-baris" id="keadaan" role="group" aria-label="Gerakan player"></div>
+<p class="sub">Animasi di topi contoh</p>
+<div class="siaran" id="siaran"></div>
+<p class="ket">Ganti pilihannya, misalnya <code>jalan</code> menjadi Saat lompat, lalu tekan Lompat</p></div>
+<ul class="catatan">
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span><b>Selalu</b> main terus. <b>Saat jalan, lari, jongkok</b> dan sejenisnya bergantian, satu pada satu waktu. <b>Saat memukul</b> dan <b>kena pukul</b> main sekali.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Nama animasi ditebak sendiri. <code>walk</code> atau <code>jalan</code> langsung masuk ke Saat jalan.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Tidak membuat animasi? Pilih <b>Gerakan tambahan</b>: naik turun pelan, melayang, berputar, atau bergoyang saat jalan.</span></li>
+</ul>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="toko">Lanjut ke label toko</button></div>
+</div>
+</li>
+<li class="ruas" id="toko">
+<span class="kancing" aria-hidden="true">5</span>
+<h3><button type="button" class="judul" data-buka="toko"><b>Isi label, pasang, unduh</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Label ini yang dilihat player di toko. Ikonnya dipotret otomatis dari manekin.</p>
+<div class="coba"><div id="label-coba"></div>
+<div class="dua"><div class="isian"><label for="nama-barang">Nama barang</label><input type="text" id="nama-barang" value="Topi Penjahit" maxlength="32" autocomplete="off"></div>
+<div class="isian"><label for="tier-barang">Tier</label><select id="tier-barang"></select></div></div>
+<p class="ket">Harga terisi mengikuti tier, dan boleh kamu ganti</p></div>
+<ol>
+<li><b>Isi labelnya.</b> Nama, tier, harga, dan satu kalimat keterangan. Untuk barang event, pilih tier Event terbatas lalu isi tanggal jualnya.</li>
+<li><b>Masukkan addon-nya.</b> Pakai <code>cosmetic_laughtale.mcaddon</code> yang terbaru, supaya barang orang lain tidak hilang.</li>
+<li><b>Tekan Pasang ke addon.</b> Biarkan <b>Naikkan nomor versi</b> tercentang, supaya Minecraft mau memperbarui pack yang lama.</li>
+<li><b>Tekan Unduh addon</b> setelah tulisan pemeriksaan lolos muncul. Mau menambah barang lain dulu? Tekan <b>Tambah barang</b>.</li>
+</ol>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="minecraft">Lanjut ke Minecraft</button></div>
+</div>
+</li>
+<li class="ruas" id="minecraft">
+<span class="kancing" aria-hidden="true">6</span>
+<h3><button type="button" class="judul" data-buka="minecraft"><b>Buka di Minecraft</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Centang sambil jalan. Tandanya tersimpan di browser ini.</p>
+<div class="periksa"><label class="centang"><input type="checkbox" data-centang="tutup"><span>Tutup Minecraft sampai benar-benar keluar</span></label>
+<label class="centang"><input type="checkbox" data-centang="buka"><span>Buka file <code>.mcaddon</code> yang diunduh, tunggu tulisan impornya selesai</span></label>
+<label class="centang"><input type="checkbox" data-centang="pack"><span>Di pengaturan dunia, aktifkan BP dan RP versi baru</span></label>
+<label class="centang"><input type="checkbox" data-centang="beta"><span>Nyalakan eksperimen <b>Beta APIs</b>. Tanpa ini tokonya tidak jalan</span></label>
+<label class="centang"><input type="checkbox" data-centang="atas"><span>Taruh Cosmetic Laughtale paling atas di daftar pack</span></label>
+<label class="centang"><input type="checkbox" data-centang="masuk"><span>Masuk ke dunia, lalu ketik <code>/cosmetic</code></span></label></div>
+<ul class="catatan"><li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Player dengan tag <code>admin</code> bisa memakai semua barang tanpa membeli.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Barangnya tidak muncul? Lihat <a href="#tanya">Tanya jawab</a>.</span></li></ul>
+<p class="tamat" id="tamat" hidden><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#check"/></svg>Semua sudah dicentang, barangmu siap dipakai</p>
+<div class="lanjut"><a class="tombol utama" href="index.html">Mulai memasang</a></div>
+
+</div>
+</li>
+</ol>
+</section>
+
+<section id="server" data-lajur>
+<h2>Pasang di server</h2><p class="maju" data-maju></p>
+<ol class="langkah">
+<li class="ruas" id="srv-mati">
+<span class="kancing" aria-hidden="true">1</span>
+<h3><button type="button" class="judul" data-buka="srv-mati"><b>Matikan dan cadangkan</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Pack diganti waktu server mati. Kalau masih menyala, file-nya bisa terkunci atau tersimpan setengah.</p>
+<ol><li>Matikan server dari konsolnya dengan <code>stop</code>, lalu tunggu sampai berhenti.</li><li>Salin folder pack lama dan folder dunia ke tempat lain. Kalau ada masalah, tinggal dikembalikan.</li></ol>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="srv-ekstrak">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="srv-ekstrak">
+<span class="kancing" aria-hidden="true">2</span>
+<h3><button type="button" class="judul" data-buka="srv-ekstrak"><b>Buka file addon</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>File <code>.mcaddon</code> sebenarnya zip biasa. Ganti akhirannya, lalu buka.</p>
+<ol class="menu"><li>nama.mcaddon</li><li>nama.zip</li><li>Ekstrak</li><li>Folder BP dan RP</li></ol>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="srv-ganti">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="srv-ganti">
+<span class="kancing" aria-hidden="true">3</span>
+<h3><button type="button" class="judul" data-buka="srv-ganti"><b>Ganti isi folder pack</b><span></span></button></h3>
+<div class="ruas-isi">
+<ol><li>Kosongkan folder pack Cosmetic Laughtale yang lama di <code>behavior_packs</code>, lalu isi dengan isi folder BP yang baru.</li><li>Lakukan hal yang sama di <code>resource_packs</code> dengan folder RP.</li></ol>
+<ul class="catatan"><li class="awas"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#triangle-alert"/></svg><span>Jangan menimpa tanpa mengosongkan dulu. File lama yang tertinggal bisa ikut terbaca.</span></li></ul>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="srv-versi">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="srv-versi">
+<span class="kancing" aria-hidden="true">4</span>
+<h3><button type="button" class="judul" data-buka="srv-versi"><b>Samakan nomor versi</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Dunia mencatat versi pack yang dipakainya. Kalau angkanya masih versi lama, pack yang baru tidak dimuat.</p>
+<ol><li>Buka folder dunia, lalu sunting <code>world_behavior_packs.json</code> dan <code>world_resource_packs.json</code>.</li><li>Cari baris Cosmetic Laughtale lewat <code>pack_id</code>-nya, lalu ganti <code>version</code>.</li></ol>
+<div class="coba"><p class="sub">Tulis nomor versinya, salin hasilnya</p>
+<div class="dua"><div class="isian"><label for="versi-bp">Versi BP</label><input type="text" id="versi-bp" value="1.1.105" inputmode="decimal" autocomplete="off"></div><div class="isian"><label for="versi-rp">Versi RP</label><input type="text" id="versi-rp" value="1.1.122" inputmode="decimal" autocomplete="off"></div></div>
+<pre id="hasil-versi">BP  "version": [1, 1, 105]
+RP  "version": [1, 1, 122]</pre></div>
+<p class="ket">Angka yang benar, lengkap dengan pack_id-nya, ada di langkah terakhir Sematin, bagian Rincian dan pemasangan di server</p>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="srv-nyala">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="srv-nyala">
+<span class="kancing" aria-hidden="true">5</span>
+<h3><button type="button" class="judul" data-buka="srv-nyala"><b>Nyalakan dan cek</b><span></span></button></h3>
+<div class="ruas-isi">
+<ol><li>Nyalakan server dan baca konsolnya. Pastikan tidak ada galat tentang pack.</li><li>Masuk sebagai player, terima unduhan resource pack, lalu ketik <code>/cosmetic</code>.</li></ol>
+<ul class="catatan"><li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Kalau yang tampil masih versi lama, cocokkan lagi angka di langkah 4 dengan <code>manifest.json</code> di dalam tiap pack.</span></li></ul>
+
+</div>
+</li>
+</ol>
+</section>
+
+<section id="pesanan" data-lajur>
+<h2>Kirim ke pembeli</h2><p class="maju" data-maju></p>
+<ol class="langkah">
+<li class="ruas" id="zip-isi">
+<span class="kancing" aria-hidden="true">1</span>
+<h3><button type="button" class="judul" data-buka="zip-isi"><b>Kumpulkan file-nya</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Pembeli membuka <b>Lihat pesanan</b>, memasukkan zip darimu, lalu mencoba barangnya di manekin. File di zip itu tidak dikirim ke mana pun.</p>
+<p><b>File-nya masih berantakan?</b> Tidak apa-apa. Folder, zip, atau file lepas dicari dari isinya, bukan dari nama atau tempatnya. Yang penting ada hasil ekspor model, animasi, dan PNG-nya.</p>
+<div class="gulir"><table>
 <tr><th>Folder</th><th>Isi</th></tr>
-<tr><td><code>models</code>, <code>textures</code>, <code>animations</code></td><td>Hasil ekspor Blockbench</td></tr>
+<tr><td><code>models</code>, <code>textures</code>, <code>animations</code></td><td>Hasil ekspor Blockbench. Ini saja sudah cukup</td></tr>
 <tr><td><code>entity</code>, <code>attachables</code>, <code>render_controllers</code></td><td>Supaya texture bergerak dan rumusnya ikut main</td></tr>
 <tr><td><code>particles</code></td><td>Partikelnya, dengan gambarnya di <code>textures</code></td></tr>
 <tr><td><code>sounds</code></td><td>File suara <code>.ogg</code> atau <code>.wav</code>, beserta <code>sound_definitions.json</code></td></tr>
 <tr><td><code>blocks</code> dari BP</td><td>Untuk block, ditambah <code>terrain_texture.json</code></td></tr>
 <tr><td><code>interaksi.json</code></td><td>Urutan efek yang di game dijalankan script. Boleh tidak ada</td></tr>
-</table>
-<p>Zip mentah dari folder proyek Blockbench juga bisa. Letak file dan nama foldernya bebas, asalkan ada hasil ekspor modelnya, animasinya, dan PNG-nya. Samakan nama filenya, misalnya <code>topi.geo.json</code>, <code>topi.animation.json</code>, dan <code>topi.png</code>, supaya langsung terpasang. Kalau web ragu, pembeli memilih sendiri gambarnya. Rumus khusus, suara, dan efek dari script tetap perlu file aslinya.</p>
-<p>Tanpa <code>interaksi.json</code>, tiap entity, partikel, suara, dan emote tetap mendapat tombolnya sendiri. Dengan file itu, kamu yang menentukan nama tombol dan urutannya:</p>
-<pre>{
+</table></div>
+<ul class="catatan">
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Samakan nama filenya, misalnya <code>topi.geo.json</code>, <code>topi.animation.json</code>, dan <code>topi.png</code>, supaya langsung terpasang. Kalau web ragu, pembeli memilih sendiri gambarnya.</span></li>
+<li><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#info"/></svg><span>Kalau belum ada attachable, tempat pakai dan waktu animasinya bisa dipilih di layar. Pilihan itu hanya untuk melihat, file-mu tidak diubah.</span></li>
+</ul>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="zip-efek">Lanjut ke efek</button></div>
+</div>
+</li>
+<li class="ruas" id="zip-efek">
+<span class="kancing" aria-hidden="true">2</span>
+<h3><button type="button" class="judul" data-buka="zip-efek"><b>Tulis urutan efeknya</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Tanpa <code>interaksi.json</code>, tiap entity, partikel, suara, dan emote tetap mendapat tombolnya sendiri. Dengan file itu, kamu yang menentukan nama tombol dan urutannya.</p>
+<div class="coba" id="meja"><div class="daftar-efek" id="efek-coba"></div>
+<div class="garis-waktu" id="garis-waktu" aria-hidden="true"></div>
+<label class="sub" for="isi-interaksi">Sunting, lalu mainkan lagi</label>
+<textarea id="isi-interaksi" class="kode" rows="19" spellcheck="false" autocapitalize="off" autocomplete="off">{
   "nama": "Pedang Es",
   "keterangan": "Membekukan lawan",
   "interaksi": [
@@ -107,26 +258,24 @@
         { "detik": 0, "sasaran": [0, 0, 2] },
         { "detik": 0.3, "gerakan": "pukul" },
         { "detik": 0.4, "entity": "toko:bongkah_es", "letak": [0, 0, 2], "lama": 1.5 },
-        { "detik": 0.4, "partikel": "toko:serpih_es", "letak": [0, 1, 2] }
+        { "detik": 0.4, "partikel": "toko:serpih_es", "letak": [0, 1, 2] },
+        { "detik": 1.9, "suara": "random.glass" }
       ]
     }
   ]
-}</pre>
-<table>
-<tr><th>Langkah</th><th>Yang terjadi</th></tr>
-<tr><td><code>sasaran</code></td><td>Lawan berdiri di letak itu</td></tr>
-<tr><td><code>gerakan</code></td><td>Gerak player: pukul, kena, lari, jongkok, udara, dan lainnya</td></tr>
-<tr><td><code>entity</code></td><td>Entity muncul. <code>lama</code> dalam detik, <code>putar</code> dalam derajat, <code>ke</code> kalau melesat ke letak lain</td></tr>
-<tr><td><code>partikel</code></td><td>Partikel muncul</td></tr>
-<tr><td><code>suara</code></td><td>Memutar suara, ditulis dengan namanya di <code>sound_definitions.json</code>. <code>pitch</code> dan <code>volume</code> sama seperti <code>playSound</code></td></tr>
-<tr><td><code>animasi</code></td><td>Memutar animasi badan player, seperti <code>playAnimation</code> di script</td></tr>
-<tr><td><code>blok</code></td><td>Block muncul. <code>state</code> untuk state-nya, misalnya <code>{ "toko:nyala": true }</code></td></tr>
-<tr><td><code>atur</code></td><td>Mengubah property, query, atau variable, misalnya <code>{ "toko:marah": 1 }</code></td></tr>
-</table>
-<p>Letak ditulis dalam blok dari kaki player: kanan, atas, depan.</p>
-<p>Tambahkan <code>"saat": "pukul"</code> di sebelah <code>nama</code> supaya efeknya juga main waktu tombol <b>Memukul</b> ditekan. Untuk <b>Kena pukul</b>, tulis <code>"kena"</code>.</p>
-<p>Kalau isi zip-nya lebih dari satu barang, <code>model</code> menentukan urutan dan namanya. Tulis <code>"bersama": true</code> supaya semuanya langsung dipakai bersamaan:</p>
-<pre>{
+}</textarea>
+<p class="cocok" id="kabar-json" role="status"></p>
+<div class="lanjut"><button type="button" class="tombol" id="salin-json"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#copy"/></svg><span>Salin</span></button><button type="button" class="tombol" id="ulang-json"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#undo-2"/></svg>Kembalikan contoh</button></div></div>
+<div class="sekelompok"><p class="sub">Yang bisa ditulis di dalam langkah</p>
+<p class="ket"><code>detik</code> adalah waktu mulainya. <code>letak</code> ditulis dalam block dari kaki player: kanan, atas, depan</p><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>sasaran</code></summary><div><p>Lawan berdiri di letak itu.</p><pre>{ "detik": 0, "sasaran": [1, 0, 2] }</pre><button type="button" class="tombol" data-tambah='{ "detik": 0, "sasaran": [1, 0, 2] }'><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#plus"/></svg>Tambahkan ke contoh</button></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>gerakan</code></summary><div><p>Gerak player: pukul, kena, jalan, lari, jongkok, udara, terbang, renang, tidur, naik, atau diam.</p><pre>{ "detik": 0.5, "gerakan": "jongkok" }</pre><button type="button" class="tombol" data-tambah='{ "detik": 0.5, "gerakan": "jongkok" }'><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#plus"/></svg>Tambahkan ke contoh</button></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>entity</code></summary><div><p>Entity muncul. <code>lama</code> dalam detik, <code>putar</code> dalam derajat, dan <code>ke</code> kalau melesat ke letak lain.</p><pre>{ "detik": 0.4, "entity": "toko:bongkah_es", "letak": [0, 1, 0.5], "ke": [0, 1, 4], "lama": 0.6 }</pre><button type="button" class="tombol" data-tambah='{ "detik": 0.4, "entity": "toko:bongkah_es", "letak": [0, 1, 0.5], "ke": [0, 1, 4], "lama": 0.6 }'><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#plus"/></svg>Tambahkan ke contoh</button></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>partikel</code></summary><div><p>Partikel muncul sekali.</p><pre>{ "detik": 1, "partikel": "toko:serpih_es", "letak": [0, 2, 0] }</pre><button type="button" class="tombol" data-tambah='{ "detik": 1, "partikel": "toko:serpih_es", "letak": [0, 2, 0] }'><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#plus"/></svg>Tambahkan ke contoh</button></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>suara</code></summary><div><p>Memutar suara, ditulis dengan namanya di <code>sound_definitions.json</code>. <code>pitch</code> dan <code>volume</code> sama seperti <code>playSound</code>.</p><pre>{ "detik": 0.3, "suara": "item.trident.throw", "pitch": 1.2 }</pre><button type="button" class="tombol" data-tambah='{ "detik": 0.3, "suara": "item.trident.throw", "pitch": 1.2 }'><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#plus"/></svg>Tambahkan ke contoh</button></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>animasi</code></summary><div><p>Memutar animasi badan player, seperti <code>playAnimation</code> di script.</p><pre>{ "detik": 0, "animasi": "animation.toko.salto", "lama": 1 }</pre><p class="ket">Butuh file-nya di dalam zip, jadi tidak ada di contoh ini</p></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>blok</code></summary><div><p>Block muncul. <code>state</code> untuk state-nya.</p><pre>{ "detik": 0, "blok": "toko:lampu", "letak": [0, 0, 2], "state": { "toko:nyala": true } }</pre><p class="ket">Butuh file-nya di dalam zip, jadi tidak ada di contoh ini</p></div></details>
+<details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg><code>atur</code></summary><div><p>Mengubah property, query, atau variable.</p><pre>{ "detik": 0, "atur": { "toko:marah": 1 }, "lama": 2 }</pre><p class="ket">Butuh file-nya di dalam zip, jadi tidak ada di contoh ini</p></div></details></div>
+<div class="sekelompok"><p class="sub">Tambahan</p><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Efek ikut main saat tombol gerakan ditekan</summary><div><p>Tambahkan <code>"saat": "pukul"</code> di sebelah <code>nama</code> supaya efeknya juga main waktu tombol <b>Memukul</b> ditekan. Untuk <b>Kena pukul</b>, tulis <code>"kena"</code>.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Satu zip berisi beberapa barang</summary><div><p><code>model</code> menentukan urutan dan namanya. Tulis <code>"bersama": true</code> supaya semuanya langsung dipakai bersamaan.</p><pre>{
   "nama": "Set Naga",
   "bersama": true,
   "model": [
@@ -134,15 +283,47 @@
     { "geometry": "geometry.toko.pedang", "nama": "Pedang", "tangan": "kanan" },
     { "geometry": "geometry.toko.belati", "nama": "Belati", "tangan": "kiri" }
   ]
-}</pre>
-<h3>Yang belum sama dengan di game</h3>
-<p>Bagian yang tidak bisa ditiru disebutkan sendiri di bawah <b>Isi modelnya</b>. Periksa daftar itu sebelum zip-nya dikirim ke pembeli.</p>
+}</pre></div></details></div>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="zip-cek">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="zip-cek">
+<span class="kancing" aria-hidden="true">3</span>
+<h3><button type="button" class="judul" data-buka="zip-cek"><b>Cek yang belum sama</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Coba dulu zip-nya sendiri di Lihat pesanan. Bagian yang tidak bisa ditiru disebutkan di bawah <b>Isi modelnya</b>.</p>
 <ul>
 <li>Script tidak dijalankan. Tulis urutannya di <code>interaksi.json</code>.</li>
 <li>Suara bawaan Minecraft, seperti <code>item.trident.throw</code>, diganti tiruan yang mirip. Suara buatanmu sendiri diputar apa adanya, kecuali FSB.</li>
 <li>Gambar partikel bawaan Minecraft diganti titik kecil.</li>
 <li>Nilai dari dunia, seperti cuaca atau bioma, dianggap 0.</li>
 </ul>
+<div class="lanjut"><button type="button" class="tombol utama" data-ke="zip-kirim">Lanjut</button></div>
+</div>
+</li>
+<li class="ruas" id="zip-kirim">
+<span class="kancing" aria-hidden="true">4</span>
+<h3><button type="button" class="judul" data-buka="zip-kirim"><b>Kirim</b><span></span></button></h3>
+<div class="ruas-isi">
+<p>Kirim dua hal: zip-nya, dan alamat ini.</p>
+<div class="salin"><code id="alamat-lihat">https://zeonplay.github.io/sematin/#lihat</code><button type="button" class="tombol" id="salin-alamat"><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#copy"/></svg><span>Salin</span></button></div>
+<p>Pembeli membuka alamatnya, menarik zip ke halaman, lalu menekan tombol efek. Tidak perlu Minecraft, akun, atau memasang apa pun.</p>
+<div class="lanjut"><a class="tombol utama" href="index.html#lihat">Buka Lihat pesanan</a></div>
+
+</div>
+</li>
+</ol>
+</section>
+
+<section id="tanya" data-lajur>
+<h2>Tanya jawab</h2>
+<div class="cari"><label for="cari-tanya">Cari</label><input type="search" id="cari-tanya" placeholder="animasi, versi, warna" autocomplete="off"></div>
+<div class="sekelompok"><h3>Kalau ada yang aneh</h3><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Barang tidak muncul di toko</summary><div><p>Versi lama masih aktif. Buka pengaturan dunia, cek nomor versi BP dan RP, lalu aktifkan yang baru.</p><p>Di server, cocokkan angkanya di <a href="#server">langkah 4 pemasangan server</a>.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Barang tidak terlihat di badan</summary><div><p>Ada pack lain yang mengubah file player dan posisinya di atas. Naikkan Cosmetic Laughtale ke paling atas.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Warna atau gambarnya bergeser</summary><div><p>Ukuran texture di Blockbench berbeda dengan PNG-nya. Samakan ukurannya, lalu ekspor lagi model dan gambarnya.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Modelnya polos, tanpa gambar</summary><div><p>File model hanya berisi bentuk. Masukkan juga PNG-nya. Kalau ada beberapa gambar, pilih yang benar di langkah 1 Sematin.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Bagian model hilang</summary><div><p>Bagian itu memakai mesh di file <code>.bbmodel</code>. Ubah menjadi kubus di Blockbench.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Animasi tidak main</summary><div><p>Nama tulang di animasi berbeda dengan di model. Ekspor keduanya dari proyek yang sama.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Animasi barang lama diam di manekin</summary><div><p>Yang dimasukkan baru folder models. Pilih folder RP-nya yang lengkap, karena rumus gerakannya ada di file player.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Salah pasang, mau diubah atau dihapus</summary><div><p>Buka addon-nya lagi di Sematin, tekan <b>Isi addon</b>, lalu <b>Sunting</b> atau <b>Hapus</b>.</p></div></details></div>
+<div class="sekelompok"><h3>Hal lain</h3><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Addon-nya diperbarui orang lain, barangku ke mana?</summary><div><p>Addon versi baru dari orang lain belum berisi barangmu. Buka addon baru itu di Sematin, tekan <b>Isi addon</b>, lalu <b>Ambil barang dari addon lama</b>. Pilih addon terakhir yang kamu unduh, semua barangmu dipasang ulang.</p><p>Barang dari Sematin tidak ikut masuk ke proyek sumber yang dibangun dengan <code>build.py</code>. Setelah proyek itu dibangun ulang, lakukan langkah yang sama.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Bisa dipakai tanpa internet?</summary><div><p>Bisa. Buka Sematin sekali saat ada internet. Setelah muncul tulisan <b>Sudah tersimpan di browser ini</b> di bawah halaman utama, alamat yang sama bisa dibuka tanpa internet.</p><p>Mau disimpan sebagai file atau dikirim ke teman? Tekan <b>Unduh versi satu file</b> di halaman utama, lalu klik dua kali <code>sematin-offline.html</code>. File itu tidak memperbarui diri, jadi unduh lagi kalau webnya berubah.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Apakah file-ku diunggah?</summary><div><p>Tidak. Semua file diproses di browser ini dan tidak dikirim ke mana pun.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Bisa untuk addon lain?</summary><div><p>Tidak. Sematin memasang ke addon Cosmetic Laughtale saja. Lihat pesanan bisa membuka model apa pun.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Bisa memasang partikel, suara, atau senjata?</summary><div><p>Belum bisa dipasang ke toko. Untuk memperlihatkannya ke pembeli, pakai <a href="#pesanan">Lihat pesanan</a>.</p></div></details><details class="tanya"><summary><svg class="ik" aria-hidden="true"><use href="ikon.svg?v=4e499840#chevron-down"/></svg>Apakah manekin sama persis dengan di game?</summary><div><p>Mendekati, tapi tidak persis sama. Selalu coba di dunia uji sebelum dipasang ke server.</p></div></details></div>
+<p id="tak-ketemu" class="ket" hidden>Tidak ada yang cocok. Coba kata yang lebih pendek</p>
+</section>
+</div>
 </main>
+<script type="module" src="js/panduan.js?v=4e499840"></script>
 </body>
 </html>

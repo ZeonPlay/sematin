@@ -1,12 +1,12 @@
 // Tampilan "Lihat pesanan": pembeli membuka zip model buatannya, lalu mencoba efeknya di manekin.
-import { TULANG_BADAN, Paket } from "./inti/asli.js?v=4852b49a";
-import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=4852b49a";
-import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=4852b49a";
-import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=4852b49a";
-import { Suara } from "./inti/suara.js?v=4852b49a";
-import { TEMPAT_PAKAI, pakaikan, poseSendiri } from "./inti/pakaikan.js?v=4852b49a";
-import { batas, muatGeo, tebakKapan, uvKeluar } from "./inti/model.js?v=4852b49a";
-import { KAPAN } from "./inti/tetapan.js?v=4852b49a";
+import { TULANG_BADAN, Paket } from "./inti/asli.js?v=4e499840";
+import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=4e499840";
+import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=4e499840";
+import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=4e499840";
+import { Suara } from "./inti/suara.js?v=4e499840";
+import { TEMPAT_PAKAI, pakaikan, poseSendiri } from "./inti/pakaikan.js?v=4e499840";
+import { batas, muatGeo, tebakKapan, uvKeluar } from "./inti/model.js?v=4e499840";
+import { KAPAN } from "./inti/tetapan.js?v=4e499840";
 
 const rapi = (s) => String(s).split(":").pop().split(".").pop().replace(/[_-]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const SIMPAN = ["barang", "aktif", "langkah", "tekstur", "anim", "peta", "sumber", "semuaAnim", "paket", "petaPartikel", "rumus", "hasil"];

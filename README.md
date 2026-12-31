@@ -23,6 +23,7 @@ Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Ad
 | `js/panggung.js` | Manekin 3D, dimuat belakangan |
 | `js/app.js` | Tampilan pemasangan |
 | `js/pesanan.js` | Tampilan Lihat pesanan |
+| `panduan.html`, `js/panduan.js` | Panduan yang bisa dicoba di manekin. Teksnya di HTML, tetap terbaca tanpa script |
 | `uji/` | Uji skenario dengan addon tiruan |
 
 ## Dipakai AI lewat MCP
