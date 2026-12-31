@@ -1,12 +1,14 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=013e3011";
-import { Galat, bacaJson } from "./inti/json.js?v=013e3011";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=013e3011";
-import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=013e3011";
+import { Addon, periksa } from "./inti/addon.js?v=46ea4a81";
+import { Galat, bacaJson } from "./inti/json.js?v=46ea4a81";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=46ea4a81";
+import { adalahPng, bacaPng, bacaTga, bertandaNyala, tulisPng } from "./inti/png.js?v=46ea4a81";
 
-import { bacaInteraksi } from "./inti/pameran.js?v=013e3011";
-import { bukaZip } from "./inti/zip.js?v=013e3011";
-import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=013e3011";
+import { bacaBlok, geoBlok } from "./inti/blok.js?v=46ea4a81";
+import { geoBawaan } from "./inti/bawaan.js?v=46ea4a81";
+import { bacaInteraksi } from "./inti/pameran.js?v=46ea4a81";
+import { bukaZip } from "./inti/zip.js?v=46ea4a81";
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=46ea4a81";
 
 /** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
 const isiTexture = new Map();
@@ -22,7 +24,7 @@ const keadaan = () => ({ ...addon.ringkas(), mundur: mundur.at(-1)?.apa ?? "" })
 /** Pastikan gambar menjadi PNG 8 bit biasa. */
 async function gambar(blob, nama, jalur = nama) {
     let b = new Uint8Array(await blob.arrayBuffer()), g = null, awas = "";
-    if (adalahPng(b)) g = await bacaPng(b);
+    if (/\.tga$/i.test(nama)) { g = bacaTga(b); b = await tulisPng(g.w, g.h, g.px); } else if (adalahPng(b)) g = await bacaPng(b);
     if (!g) {
         let bm;
         try { bm = await createImageBitmap(new Blob([b])); } catch { throw new Galat(`${nama} tidak bisa dibaca sebagai gambar`, "Simpan texturenya sebagai PNG."); }
@@ -38,17 +40,17 @@ async function gambar(blob, nama, jalur = nama) {
     return { no, nama, jalur, nyala: bertandaNyala(g.px), png: b, w: g.w, h: g.h, bening: isi ? bening / isi : 0, awas };
 }
 
-const INTERAKSI = /(^|\/)interaksi\.json$/i, DILIHAT = /\.(json|bbmodel|png|jpe?g|webp|tga)$/i, MAKS_PESANAN = 256 * 1024 * 1024;
+const INTERAKSI = /(^|\/)interaksi\.json$/i, DILIHAT = /\.(json|bbmodel|png|jpe?g|webp|tga|ogg|wav|mp3|m4a|fsb)$/i, SUARA = /\.(ogg|wav|mp3|m4a|fsb)$/i, SKRIP = /(^|\/)scripts\/.*\.js$/i, MAKS_PESANAN = 256 * 1024 * 1024;
 const aksi = {
     /** Apakah zip ini zip pesanan, bukan addon. */
     async intip({ file }) { try { return (await bukaZip(file.blob)).some((e) => INTERAKSI.test(e.nama)); } catch { return false; } },
     /** Keluarkan isi zip pesanan. Zip di dalam zip dibuka satu tingkat. */
     async bongkar({ file }, lapor) {
-        const out = []; let interaksi = null, total = 0;
+        const out = []; let interaksi = null, total = 0, skrip = false;
         const ambil = async (e, awal, tingkat) => {
             const nama = `${awal}/${e.nama}`;
             if (/\.(zip|mcpack|mcaddon)$/i.test(e.nama) && tingkat < 2) { const b = e.blob ?? new Blob([await e.baca()]); for (const x of await bukaZip(b)) await ambil(x, nama.replace(/\.\w+$/, ""), tingkat + 1); return; }
-            if (!DILIHAT.test(e.nama)) return;
+            if (SKRIP.test(e.nama)) skrip = true; if (!DILIHAT.test(e.nama)) return;
             total += e.ukuran ?? e.blob.size; if (total > MAKS_PESANAN || out.length > 20000) throw new Galat("Isi zip-nya terlalu besar", "Zip pesanan biasanya di bawah 20 MB. Minta zip yang berisi modelnya saja.");
             const blob = e.blob ?? new Blob([await e.baca()]);
             if (INTERAKSI.test(e.nama)) interaksi = bacaInteraksi(bacaJson(await blob.text(), "interaksi.json")); else out.push({ nama, blob });
@@ -56,10 +58,10 @@ const aksi = {
         };
         for (const f of file) await ambil(f, "pesanan", 0);
         if (!out.length) throw new Galat("Tidak ada model di dalam file itu", "Pilih zip pesanan yang kamu terima, tanpa diubah.");
-        return { file: out, interaksi };
+        return { file: out, interaksi, skrip };
     },
     async kenali({ file, longgar }, lapor) {
-        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {}, kontrol = {}, partikel = {}, entitas = {};
+        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {}, kontrol = {}, partikel = {}, entitas = {}, suara = { berkas: [], daftar: {} }, blok = [], blokRp = {}, gambarBlok = {}, bergilir = [], item = [];
         // model baru tetap bisa memakai rumus yang sudah ada di file player addon-nya
         const rumusAddon = () => { const s = addon.entitas.scripts; h.rumus = { scripts: { initialize: s.initialize, pre_animation: s.pre_animation } }; };
         const paket = file.filter((f) => /\.(mcaddon|mcpack|mcworld)$/i.test(f.nama)), zip = file.filter((f) => /\.zip$/i.test(f.nama));
@@ -78,8 +80,8 @@ const aksi = {
             lapor(`Membaca ${f.nama.split("/").pop()}`, n++, file.length);
             const nama = f.nama.split("/").pop();
             try {
-                if (/\.(png|jpe?g|webp|gif|bmp)$/i.test(nama)) { h.tekstur.push(await gambar(f.blob, nama, f.nama)); continue; }
-                if (/\.tga$/i.test(nama)) throw new Galat(`${nama} memakai format TGA`, "Simpan texturenya sebagai PNG.");
+                if (SUARA.test(nama)) { if (longgar) suara.berkas.push({ jalur: `/${f.nama}`.toLowerCase().replace(/\.\w+$/, ""), jenis: nama.split(".").pop().toLowerCase(), blob: f.blob }); else h.lewat.push({ nama, sebab: "adalah suara, dan suara tidak ikut dipasang" }); continue; }
+                if (/\.(png|jpe?g|webp|gif|bmp|tga)$/i.test(nama)) { h.tekstur.push(await gambar(f.blob, nama, f.nama)); continue; }
                 if (/\.(rar|7z)$/i.test(nama)) throw new Galat(`${nama} tidak bisa dibuka di sini`, "Ekstrak dulu, lalu masukkan foldernya.");
                 if (!/\.(json|bbmodel)$/i.test(nama)) { h.lewat.push({ nama, sebab: "bukan file model, texture, atau animasi" }); continue; }
                 if (f.blob.size > 64 * 1024 * 1024) throw new Galat(`${nama} terlalu besar`, "File model biasanya di bawah 5 MB.");
@@ -87,6 +89,14 @@ const aksi = {
                 const d = (j["minecraft:client_entity"] ?? j["minecraft:attachable"])?.description;
                 if (d) { d.jenis = j["minecraft:attachable"] ? "pegang" : String(d.identifier).toLowerCase() === "minecraft:player" ? "player" : "entity"; deskripsi.push(d); continue; }
                 const e = longgar && j["minecraft:entity"]; if (e) { const c = e.components ?? {}; entitas[String(e.description?.identifier).toLowerCase()] = { ukuran: Number(c["minecraft:scale"]?.value) || undefined, lama: Number(c["minecraft:timer"]?.time) || undefined }; continue; }
+                if (longgar) {
+                    if (j["minecraft:block"]) { const b = bacaBlok(j["minecraft:block"]); if (b.id && blok.length < 200) blok.push(b); continue; }
+                    if (j["minecraft:item"]) { item.push(String(j["minecraft:item"].description?.identifier).toLowerCase()); continue; }
+                    if (/^sound_definitions\.json$/i.test(nama)) { Object.assign(suara.daftar, Object.fromEntries(Object.entries(j.sound_definitions ?? j).filter(([, x]) => x?.sounds))); continue; }
+                    if (/^terrain_texture\.json$/i.test(nama)) { Object.assign(gambarBlok, j.texture_data); continue; }
+                    if (/^blocks\.json$/i.test(nama)) { Object.assign(blokRp, j); continue; }
+                    if (/^flipbook_textures\.json$/i.test(nama)) { if (Array.isArray(j)) bergilir.push(...j); continue; }
+                }
                 if (longgar && !/\.bbmodel$/i.test(nama) && !["animations", "render_controllers", "particle_effect", "minecraft:geometry"].some((k) => j[k]) && !Object.keys(j).some((k) => k.startsWith("geometry."))  && !j.animation_controllers) continue;
                 if (j.render_controllers) { Object.assign(rc, j.render_controllers); continue; }
                 if (j.particle_effect) { const x = j.particle_effect; if (x.description?.identifier) partikel[x.description.identifier] = x; if (deskripsi.length || dariFolder) continue; }
@@ -105,7 +115,15 @@ const aksi = {
                 else throw new Galat(`${nama} bukan model atau animasi Bedrock`, "Ekspor dari Blockbench dengan Export Bedrock Geometry.");
             } catch (e) { h.lewat.push({ nama, sebab: e instanceof Galat ? e.message : "tidak bisa dibaca", saran: e.saran ?? "" }); if (!(e instanceof Galat)) console.error(e); }
         }
-        h.peta = petaPaket(deskripsi, rc); h.paket = { deskripsi, rc, kontrol, partikel, entitas };
+        if (longgar) {
+            // bentuk standar (armor biasa, badan player, kubus penuh) tidak pernah ikut di zip, jadi disediakan di sini
+            const ada = new Set(h.model.flatMap((m) => m.geo.map((x) => x.id.toLowerCase()))), sedia = (id, buat) => { const k = String(id).toLowerCase(); if (ada.has(k)) return; const x = buat(id); if (x) { ada.add(k); h.model.push({ nama: k.replace(/^geometry\./, ""), geo: [x], catatan: [] }); } };
+            for (const d of deskripsi) if (d.jenis !== "player") for (const x of Object.values(d.geometry ?? {})) if (typeof x === "string") sedia(x, geoBawaan);
+            for (const b of blok) for (const c of [b.komponen, ...b.permutasi.map((p) => p.components ?? {})]) { const x = c["minecraft:geometry"], id = typeof x === "string" ? x : x?.identifier; if (/^minecraft:/.test(id ?? "minecraft:")) sedia(id ?? "minecraft:geometry.full_block", geoBlok); }
+            // attachable: tulang badan di dalamnya bagian dari barangnya (armor), bukan badan acuan
+            const dipakai = new Set(deskripsi.filter((d) => d.jenis === "pegang").flatMap((d) => Object.values(d.geometry ?? {}).map((x) => String(x).toLowerCase()))); for (const m of h.model) for (const x of m.geo) if (dipakai.has(x.id.toLowerCase())) x.utuh = true;
+        }
+        h.peta = petaPaket(deskripsi, rc); h.paket = { deskripsi, rc, kontrol, partikel, entitas, suara, blok, blokRp, gambarBlok, bergilir, item };
         return h;
     },
     /** Cari texture dari letak UV, tanpa melihat nama. */

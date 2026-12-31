@@ -1,6 +1,6 @@
 // PNG baca dan tulis. Canvas tidak dipakai karena merusak warna piksel yang alphanya kecil.
-import { crc32, alirkan } from "./zip.js?v=013e3011";
-import { Galat } from "./json.js?v=013e3011";
+import { crc32, alirkan } from "./zip.js?v=46ea4a81";
+import { Galat } from "./json.js?v=46ea4a81";
 
 const TANDA = [137, 80, 78, 71, 13, 10, 26, 10];
 export const adalahPng = (b) => TANDA.every((x, i) => b[i] === x);
@@ -89,4 +89,21 @@ export function bertandaNyala(px) {
     let rendah = 0, sebagian = 0;
     for (let i = 3; i < px.length; i += 4) if (px[i] > 0 && px[i] < 255) { sebagian++; if (px[i] <= 26) rendah++; }
     return rendah > 0 && rendah >= sebagian * 0.8;
+}
+
+/** Gambar TGA, polos maupun RLE. @param {Uint8Array} b @returns {{w:number,h:number,px:Uint8Array}} */
+export function bacaTga(b) {
+    const salah = () => new Galat("Gambar TGA rusak", "Simpan texturenya sebagai PNG."); if (b.length < 18) throw salah();
+    const jenis = b[2] & 7, rle = Boolean(b[2] & 8), w = b[12] | b[13] << 8, h = b[14] | b[15] << 8, bit = b[16], n = Math.ceil(bit / 8), atas = Boolean(b[17] & 32), kanan = Boolean(b[17] & 16);
+    if (!w || !h || w * h > 8192 * 8192 || ![1, 2, 3].includes(jenis) || ![8, 15, 16, 24, 32].includes(bit)) throw salah();
+    const nPal = b[5] | b[6] << 8, bitPal = b[7], lPal = Math.ceil(bitPal / 8), awalPal = b[3] | b[4] << 8, pal = 18 + b[0]; let o = pal + (b[1] ? nPal * lPal : 0);
+    const warna = (p, bit) => bit === 32 ? [b[p + 2], b[p + 1], b[p], b[p + 3]] : bit === 24 ? [b[p + 2], b[p + 1], b[p], 255] : (() => { const v = b[p] | b[p + 1] << 8, s = (x) => Math.round((v >> x & 31) * 255 / 31); return [s(10), s(5), s(0), 255]; })();
+    const baca = (p) => jenis === 3 ? [b[p], b[p], b[p], bit === 16 ? b[p + 1] : 255] : jenis === 1 ? warna(pal + ((bit === 8 ? b[p] : b[p] | b[p + 1] << 8) - awalPal) * lPal, bitPal) : warna(p, bit);
+    const px = new Uint8Array(w * h * 4), taruh = (i, c) => { const x = i % w, y = Math.floor(i / w); px.set(c, ((atas ? y : h - 1 - y) * w + (kanan ? w - 1 - x : x)) * 4); };
+    for (let i = 0; i < w * h;) {
+        if (!rle) { if (o + n > b.length) throw salah(); taruh(i++, baca(o)); o += n; continue; }
+        const k = b[o++]; if (k === undefined || o + n > b.length) throw salah(); const m = (k & 127) + 1;
+        if (k & 128) { const c = baca(o); o += n; for (let j = 0; j < m && i < w * h; j++) taruh(i++, c); } else for (let j = 0; j < m && i < w * h; j++) { if (o + n > b.length) throw salah(); taruh(i++, baca(o)); o += n; }
+    }
+    return { w, h, px };
 }

@@ -47,7 +47,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 24px; pa
 .alat { position: absolute; inset: auto 16px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
 .alat > * { pointer-events: auto; display: flex; gap: 4px; }
 .alat.atas-kanan { inset: 16px 16px auto; justify-content: flex-end; }
-#ramping[aria-pressed=true] { background: var(--teks); color: var(--kartu); }
+#ramping[aria-pressed=true], #mata[aria-pressed=true] { background: var(--teks); color: var(--kartu); }
 .gerakan { flex-wrap: wrap; padding: 4px; border-radius: 12px; background: var(--kartu); }
 .gerakan button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--redup); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .15s var(--lengkung), color .15s var(--lengkung); }
 .gerakan button:hover { background: var(--latar); color: var(--teks); }
@@ -68,7 +68,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 24px; pa
 .antre .kurang { border-style: dashed; }
 .antre button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border: 1px solid var(--garis2); border-radius: 8px; background: none; color: var(--redup); font-size: 14px; cursor: pointer; }
 .antre button:hover { background: var(--angkat); }
-.antre button[aria-current=true] { background: var(--kartu); color: var(--teks); border-color: var(--teks); }
+.antre button[aria-current=true], .antre button[aria-pressed=true] { background: var(--kartu); color: var(--teks); border-color: var(--teks); }
 
 /* garis jahitan: benang merah yang menyambung kancing ke kancing */
 .langkah { list-style: none; padding: 0; }
@@ -89,6 +89,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 24px; pa
 .lanjut .utama { flex: 1; }
 
 /* lihat pesanan */
+.bareng { margin-top: 12px; font-size: 14px; }
+.polos .badan > .antre { margin-top: 0; }
+.beda { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--redup); font-size: 14px; line-height: 20px; }
+.tombol[hidden] { display: none; }
 .langkah > .polos { padding: 0; }
 .langkah > .polos::before { display: none; }
 .polos .badan { margin: 0 0 16px; }
@@ -231,6 +235,8 @@ dialog::backdrop { background: rgb(42 29 20 / .45); }
   .gerakan { flex-wrap: nowrap; overflow-x: auto; }
   .gerakan button { flex: none; }
   .alat .kanan { justify-content: flex-end; }
+  #bunyi { width: 36px; padding: 0; }
+  #bunyi span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .atas nav .tombol { padding: 0 8px; }
   .langkah > li { padding-left: 40px; }
   .badan { padding: 16px; margin-left: -40px; position: relative; }

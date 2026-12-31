@@ -1,6 +1,6 @@
 // Memainkan barang persis seperti resource pack aslinya: rumus di file player, animation controller, render controller, dan pemicu partikel.
-import { molang, nilai, program } from "./molang.js?v=013e3011";
-import { NS } from "./tetapan.js?v=013e3011";
+import { molang, nilai, program } from "./molang.js?v=46ea4a81";
+import { NS } from "./tetapan.js?v=46ea4a81";
 
 const kecil = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
 const larik = (x) => Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];
@@ -28,18 +28,25 @@ function properti(teks) {
     return [...new Map(h.map((x) => [x.join("="), x])).values()];
 }
 
+/** Animasi bawaan player. Gerak badannya sudah ditiru gerak.js, jadi tidak dijumlahkan dua kali. */
+const BAWAAN = /^animation\.(player\.(attack\.\w+|base_pose|bob|cape|crossbow\w*|bow_equipped|glide|holding\w*|look_at_target|move\.(arms|legs)|riding\.\w+|shield_block_\w+|sleeping|sneaking|swim|crawl|first_person)|humanoid\.\w+)(\.|$)/;
+export const TULANG_BADAN = new Set(["root", "waist", "body", "head", "leftarm", "rightarm", "leftleg", "rightleg"]);
 const DIAM = { life_time: 0, is_on_ground: 1, is_alive: 1, health: 20, max_health: 20, distance_from_camera: 5 }, TERBANG = { ...DIAM, is_gliding: 1, is_on_ground: 0, ground_speed: 20, modified_move_speed: 1, vertical_speed: -2 };
 
 export class Paket {
     /** @param {{deskripsi:any[], rc:any, kontrol:any, partikel:any}} isi @param {Map<string,any>} anim */
-    constructor({ deskripsi = [], rc = {}, kontrol = {}, partikel = {} } = {}, anim = new Map()) { Object.assign(this, { deskripsi, rc, kontrol, partikel, anim }); this.siap = new Map(); }
+    constructor({ deskripsi = [], rc = {}, kontrol = {}, partikel = {} } = {}, anim = new Map()) { Object.assign(this, { deskripsi, rc, kontrol, partikel, anim }); this.siap = new Map(); this.bawaan = new WeakSet([...anim].filter(([n]) => BAWAAN.test(n)).map(([, a]) => a)); }
+    /** Pemain khusus gerak badan, dari file entity player. */
+    badan() { const d = this.deskripsi.find((x) => x.jenis === "player"); return d ? new Pemain(this, d, []) : null; }
+    /** Pemain tanpa file entity, untuk memutar satu animasi saja. */
+    polos() { return new Pemain(this, {}, []); }
     /**
      * Cara main sebuah model menurut paketnya. null: paketnya tidak menyebut model ini, atau tidak ada yang bergerak.
      * @param {string} geo nama geometry @param {string} slot dipakai kalau modelnya baru, supaya rumus slot itu ikut jalan
      */
-    untuk(geo, slot) {
-        const k = `${geo}|${slot}`;
-        if (!this.siap.has(k)) this.siap.set(k, this.#cari(String(geo).toLowerCase(), slot));
+    untuk(geo, slot, id) {
+        const k = `${geo}|${slot}|${id ?? ""}`;
+        if (!this.siap.has(k)) this.siap.set(k, this.#cari(String(geo).toLowerCase(), slot, id));
         return this.siap.get(k);
     }
     /** Pemain baru dengan jamnya sendiri, untuk entity yang dimunculkan. @param {string} [id] nama entity-nya */
@@ -60,16 +67,22 @@ export class Paket {
 class Pemain {
     constructor(paket, d, gambar) {
         this.paket = paket; this.d = d; this.gambar = gambar; this.prop = {}; this.saat = "";
-        const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
+        this.bunyi = kecil(d.sound_effects); this.konteks = { item_slot: "main_hand", is_first_person: 0, owning_entity: 0 }; const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
         this.awal = program(larik(s.initialize).join(" ")); this.tiap = program(larik(s.pre_animation).join(" "));
         this.nama = (n) => { const id = singkat[n.toLowerCase()] ?? n, a = paket.anim.get(id); if (a) return { a }; const c = paket.kontrol[id]; return c ? { c, id } : null; };
         this.daftar = [...larik(s.animate).map(bersyarat), ...lama].map(([n, syarat]) => ({ n, syarat: molang(syarat), ...this.nama(n) })).filter((x) => x.a || x.c);
         this.tekstur = kecil(d.textures); this.bahan = kecil(d.materials); this.efek = kecil(d.particle_effects);
+        this.besar = ["scale", "scalex", "scaley", "scalez"].map((n) => { const x = kecil(s)[n]; return x === undefined ? null : molang(x); });
         this.ulang();
     }
-    ulang() { this.v = { gliding_speed_value: 1, is_first_person: 0, attack_time: 0 }; this.jam = new Map(); this.kendali = new Map(); this.mulai = false; this.tembak = []; this.umur = 0; }
-    #q(q) { Object.assign(q, this.paksaQ); q.property = (n) => this.prop[n] ?? 0; q.delta_time ??= 0.05; q.get_equipped_item_name = () => ""; return q; }
-    #rumus(q) { const k = { q: this.#q(q), v: this.v }; if (!this.mulai) { this.awal(k); this.mulai = true; } this.tiap(k); return k; }
+    /** Ukuran dari scripts.scale di file entity. null: tidak ditulis. */
+    skala(k) { const [a, ...b] = this.besar; return this.besar.some(Boolean) ? b.map((f) => (a ? a(k) : 1) * (f ? f(k) : 1)) : null; }
+    ulang() { for (const t of this.kendali?.values() ?? []) t.token.habis = true; this.titipan = new Map(); this.v = { gliding_speed_value: 1, is_first_person: 0, attack_time: 0 }; this.jam = new Map(); this.kendali = new Map(); this.mulai = false; this.tembak = []; this.suara = []; this.umur = 0; }
+    /** Seperti player.playAnimation() di script. @param {string} nama @param {number} lama berhenti sesudah sekian detik */
+    main(nama, lama = Infinity) { const a = this.paket.anim.get(nama) ?? this.nama(nama)?.a; if (a) this.titipan.set(nama, { a, jam: { x: -1, lalu: -1 }, lama, umur: 0 }); return Boolean(a); }
+    henti(nama) { this.titipan.delete(nama); }
+    #q(q) { Object.assign(q, this.paksaQ); q.property = (n) => this.prop[n] ?? 0; q.has_property = (n) => +(n in this.prop); q.delta_time ??= 0.05; q.get_equipped_item_name ??= () => ""; q.item_slot_to_bone_name = (n) => n === "off_hand" ? "leftitem" : "rightitem"; return q; }
+    #rumus(q) { const k = { q: this.#q(q), v: this.v, c: this.konteks }; if (!this.mulai) { this.awal(k); this.mulai = true; } this.tiap(k); return k; }
 
     /** Cari properti (misalnya barang mana yang sedang dipakai) yang membuat model ini tampil. */
     cariProperti() {
@@ -126,25 +139,31 @@ class Pemain {
         // tebasan dan sejenisnya cuma main sekali sejak muncul, jadi diulang supaya bisa dilihat
         if (this.sekali === undefined) { const a = this.daftar.map((x) => x.a); this.sekali = a.length && this.daftar.length < 4 && a.every((x) => x && !x.loop) ? Math.max(...a.map(panjang)) + 0.8 : 0; }
         if (this.sekali && this.umur > this.sekali) this.ulang(); else this.umur += d;
-        q.life_time = this.umur; const k = this.#rumus(q), pose = new Map(); this.tembak = [];
+        q.life_time = this.umur; const k = this.#rumus(q), pose = new Map(); this.tembak = []; this.suara = [];
         for (const x of this.daftar) {
-            if (!x.syarat(k)) { this.jam.delete(x.n); if (x.c) this.kendali.delete(x.id); continue; }
+            if (!x.syarat(k)) { this.jam.delete(x.n); if (x.c && this.kendali.has(x.id)) { this.kendali.get(x.id).token.habis = true; this.kendali.delete(x.id); } continue; }
             if (x.a) { const j = this.#jam(this.jam, x.n); this.#animasi(x.a, j, d, 1, k, pose); } else this.#kontrol(x, d, k, pose);
         }
-        return { pose, k, efek: this.tembak };
+        for (const [n, t] of this.titipan) { t.umur += d; const p = panjang(t.a); if (t.umur >= t.lama || !t.a.loop && p && t.umur > p) { this.titipan.delete(n); continue; } this.#animasi(t.a, t.jam, d, Math.min(1, t.umur / 0.1, (t.lama - t.umur) / 0.2), k, pose); }
+        k.iniV = null; k.ini = 0;   // "this" di render controller bukan lanjutan animasi
+        return { pose, k, efek: this.tembak, suara: this.suara };
     }
     #jam(peta, n) { let j = peta.get(n); if (!j) peta.set(n, j = { x: -1, lalu: -1 }); return j; }
     #animasi(a, j, d, bobot, k, pose) {
-        const p = panjang(a); k.q.anim_time = Math.max(0, j.x);
+        const p = panjang(a); k.q.anim_time = Math.max(0, j.x); if (a.start_delay !== undefined && j.x < 0) { j.tunda ??= molang(a.start_delay)(k); if ((j.tunda -= d) > 0) return; }
         j.lalu = j.x; j.x = a.anim_time_update !== undefined ? molang(a.anim_time_update)(k) : j.x < 0 ? 0 : j.x + d;
         const ulang = a.loop === true, w = ulang && p ? j.x % p : a.loop === "hold_on_last_frame" ? Math.min(j.x, p) : j.x;
         this.#pemicu(a, j, p, ulang, k);
         if (!ulang && a.loop !== "hold_on_last_frame" && p && j.x > p) return;
-        k.q.anim_time = w; const b = bobot * (a.blend_weight !== undefined ? molang(a.blend_weight)(k) : 1);
+        k.q.anim_time = w; const b = bobot * (a.blend_weight !== undefined ? molang(a.blend_weight)(k) : 1), bawaan = this.paket.bawaan.has(a);
         for (const [n, c] of Object.entries(a.bones ?? {})) {
-            const m = n.toLowerCase(); let o = pose.get(m); if (!o) pose.set(m, o = { r: [0, 0, 0], p: [0, 0, 0], s: [1, 1, 1] });
+            const m = n.toLowerCase(); if (bawaan && TULANG_BADAN.has(m)) continue; let o = pose.get(m); if (!o) pose.set(m, o = { r: [0, 0, 0], p: [0, 0, 0], s: [1, 1, 1] });
+            if (a.override_previous_animation) { const sisa = 1 - Math.min(1, Math.max(0, b)); o.r = o.r.map((z) => z * sisa); o.p = o.p.map((z) => z * sisa); o.s = o.s.map((z) => 1 + (z - 1) * sisa); o.timpa = Math.max(o.timpa ?? 0, 1 - sisa); }
+            k.iniV = o.r;
             if (c.rotation !== undefined) nilai(c.rotation, w, k).forEach((z, i) => { o.r[i] += z * b; });
+            k.iniV = o.p;
             if (c.position !== undefined) nilai(c.position, w, k).forEach((z, i) => { o.p[i] += z * b; });
+            k.iniV = null; k.ini = 1;
             if (c.scale !== undefined) nilai(c.scale, w, k).forEach((z, i) => { o.s[i] *= 1 + (z - 1) * b; });
         }
     }
@@ -152,20 +171,23 @@ class Pemain {
     #pemicu(a, j, p, ulang, k) {
         const lewat = (t) => { if (j.x < j.lalu) return false; if (!ulang || !p) return j.lalu < t && t <= j.x; return Math.floor((j.x - t) / p) > Math.floor((j.lalu - t) / p) && j.x >= t; };
         for (const [t, x] of Object.entries(a.particle_effects ?? {})) if (lewat(+t)) for (const e of larik(x)) this.#efek(e, k);
+        for (const [t, x] of Object.entries(a.sound_effects ?? {})) if (lewat(+t)) for (const e of larik(x)) this.#suara(e);
         for (const [t, x] of Object.entries(a.timeline ?? {})) if (lewat(+t)) for (const s of larik(x)) this.#jalankan(s, k);
     }
     #jalankan(s, k) { if (typeof s === "string" && !/^\s*[/@]/.test(s)) program(s)(k); }
-    #efek(e, k) {
+    #suara(e) { const n = String(e?.effect ?? "").toLowerCase(); if (n) this.suara.push(this.bunyi[n] ?? e.effect); }
+    #efek(e, k, ikat = null) {
         const isi = this.paket.partikel[this.efek[String(e.effect).toLowerCase()] ?? e.effect]; if (!isi) return;
-        const v = Object.create(k.v); if (e.pre_effect_script) program(e.pre_effect_script)({ q: k.q, v });
-        this.tembak.push({ isi, lokator: e.locator?.toLowerCase() ?? "", v });
+        const v = {}; if (e.pre_effect_script) { const w = Object.create(k.v); program(e.pre_effect_script)({ q: k.q, v: w, c: k.c }); Object.assign(v, w); }
+        this.tembak.push({ isi, lokator: e.locator?.toLowerCase() ?? "", v, ikat, lepas: e.bind_to_actor === false });
     }
     #kontrol({ c, id }, d, k, pose) {
         let t = this.kendali.get(id); const st = c.states ?? {};
         const masuk = (n) => {
-            const lama = t; t = { n, jam: new Map(), u: 0, lama: lama?.jadi, lebur: lama ? Number(st[lama.n].blend_transition) || 0 : 0 }; this.kendali.set(id, t);
+            const lama = t; if (lama) lama.token.habis = true; t = { n, token: { habis: false }, jam: new Map(), u: 0, lama: lama?.jadi, lebur: lama ? Number(st[lama.n].blend_transition) || 0 : 0 }; this.kendali.set(id, t);
             for (const s of larik(st[n].on_entry)) this.#jalankan(s, k);
-            for (const e of larik(st[n].particle_effects)) this.#efek(e, k);
+            for (const e of larik(st[n].particle_effects)) this.#efek(e, k, t.token);
+            for (const e of larik(st[n].sound_effects)) this.#suara(e);
         };
         if (!t) masuk(st[c.initial_state] ? c.initial_state : st.default ? "default" : Object.keys(st)[0]);
         const s0 = st[t.n]; if (!s0) return;
@@ -180,10 +202,10 @@ class Pemain {
             const u = t.u / t.lebur, nol = { r: [0, 0, 0], p: [0, 0, 0], s: [1, 1, 1] }; jadi = new Map();
             for (const n of new Set([...t.lama.keys(), ...kini.keys()])) {
                 const a = t.lama.get(n) ?? nol, b = kini.get(n) ?? nol, campur = (x, y) => x.map((z, i) => z + (y[i] - z) * u);
-                jadi.set(n, { r: a.r.map((z, i) => { const s = b.r[i] - z; return z + (Math.abs(s) > 180 ? ((s + 540) % 360 + 360) % 360 - 180 : s) * u; }), p: campur(a.p, b.p), s: campur(a.s, b.s) });
+                jadi.set(n, { timpa: Math.max(a.timpa ?? 0, b.timpa ?? 0), r: a.r.map((z, i) => { const s = b.r[i] - z; return z + (Math.abs(s) > 180 ? ((s + 540) % 360 + 360) % 360 - 180 : s) * u; }), p: campur(a.p, b.p), s: campur(a.s, b.s) });
             }
         }
         t.jadi = jadi;
-        for (const [n, a] of jadi) { const o = pose.get(n); if (!o) pose.set(n, { r: [...a.r], p: [...a.p], s: [...a.s] }); else for (let i = 0; i < 3; i++) { o.r[i] += a.r[i]; o.p[i] += a.p[i]; o.s[i] *= a.s[i]; } }
+        for (const [n, a] of jadi) { const o = pose.get(n); if (!o) pose.set(n, { ...a, r: [...a.r], p: [...a.p], s: [...a.s] }); else for (let i = 0; i < 3; i++) { o.r[i] += a.r[i]; o.p[i] += a.p[i]; o.s[i] *= a.s[i]; } }
     }
 }

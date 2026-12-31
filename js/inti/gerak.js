@@ -27,31 +27,43 @@ export class Langkah {
 const SAMPAI = [[0, 0, 180], [0.7, 0, 287.2], [1.1, 90, 180], [1.3, 0, 180]];
 function kayuh(t) { t %= 1.3; const i = SAMPAI.findIndex((x) => x[0] > t), a = SAMPAI[i - 1], b = SAMPAI[i], u = (t - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; }
 
-/** @param {string} k keadaan @param {{hidup:number, jarak:number, laju:number, pukul:number}} s pukul: 0 sampai 1 @returns {Record<string,{r:number[],p:number[]}>} derajat dan piksel, arah sumbu Bedrock */
-export function pose(k, { hidup, jarak, laju, pukul }) {
-    const B = Object.fromEntries(["root", "body", "head", "leftArm", "rightArm", "leftLeg", "rightLeg"].map((n) => [n, { r: [0, 0, 0], p: [0, 0, 0] }]));
-    const tambah = (n, r, p = [0, 0, 0]) => { for (let i = 0; i < 3; i++) { B[n].r[i] += r[i]; B[n].p[i] += p[i]; } }, ganti = (n, r) => { B[n].r = r; };
+const ACUAN = ["root", "body", "head", "leftArm", "rightArm", "leftLeg", "rightLeg", "waist"];
+/**
+ * Pose badan player.
+ * @param {(nama:string)=>any} [ganti] animasi bawaan yang ditimpa resource pack-nya, sudah dihitung: {tulang: {r?, p?}} atau null
+ * @param {{kanan?:boolean, kiri?:boolean}} [pegang] tangan yang memegang barang
+ * @param {string} k keadaan @param {{hidup:number, jarak:number, laju:number, pukul:number}} s pukul: 0 sampai 1 @returns {Record<string,{r:number[],p:number[]}>} derajat dan piksel, arah sumbu Bedrock */
+export function pose(k, { hidup, jarak, laju, pukul }, ganti = null, pegang = null) {
+    const B = Object.fromEntries(ACUAN.map((n) => [n, { r: [0, 0, 0], p: [0, 0, 0] }]));
+    const tambah = (n, r, p = [0, 0, 0]) => { for (let i = 0; i < 3; i++) { B[n].r[i] += r[i]; B[n].p[i] += p[i]; } }, pasang = (n, r) => { B[n].r = r; };
+    // resource pack boleh menimpa animasi bawaan. Kalau begitu, versi buatannya yang dipakai.
+    const asli = (nama, bawaan) => { const h = ganti?.(nama, B); if (!h) return bawaan(); for (const n of ACUAN) { const a = h[n.toLowerCase()]; if (a) { if (a.r) B[n].r = B[n].r.map((x, i) => x + a.r[i]); if (a.p) B[n].p = B[n].p.map((x, i) => x + a.p[i]); } } };
     const ayun = cos(jarak * 38.17) * laju * 57.3;
-    tambah("leftArm", [ayun, 0, 0]); tambah("rightArm", [-ayun, 0, 0]);
-    tambah("leftLeg", [ayun * -1.4, -0.1, -0.1]); tambah("rightLeg", [ayun * 1.4, 0.1, 0.1]);
-    if (k === "naik") { tambah("leftArm", [-36, 0, 0]); tambah("rightArm", [-36, 0, 0]); ganti("leftLeg", [-81, -18, 0]); ganti("rightLeg", [-81, 18, 0]); }
-    if (k === "jongkok") {
+    asli("animation.player.move.arms", () => { tambah("leftArm", [ayun, 0, 0]); tambah("rightArm", [-ayun, 0, 0]); });
+    asli("animation.player.move.legs", () => { tambah("leftLeg", [ayun * -1.4, -0.1, -0.1]); tambah("rightLeg", [ayun * 1.4, 0.1, 0.1]); });
+    if (k === "naik") {
+        asli("animation.player.riding.arms", () => { tambah("leftArm", [-36, 0, 0]); tambah("rightArm", [-36, 0, 0]); });
+        asli("animation.player.riding.legs", () => { pasang("leftLeg", [-81, -18, 0]); pasang("rightLeg", [-81, 18, 0]); });
+    }
+    // tangan yang memegang barang terangkat sedikit dan ayunannya separuh
+    for (const [n, ya] of [["leftArm", pegang?.kiri], ["rightArm", pegang?.kanan]]) if (ya) tambah(n, [-B[n].r[0] * 0.5 - 18, 0, 0]);
+    if (k === "jongkok") asli("animation.player.sneaking", () => {
         tambah("root", [28, 0, 0], [0, 1.25, 9]); tambah("body", [0, 0, 0], [0, -2, 0]); tambah("head", [0, 0, 0], [0, -1, 0]);
         for (const n of ["leftArm", "rightArm"]) tambah(n, [-5.7, 0, 0]);
         tambah("leftLeg", [-28, -0.1, -0.1]); tambah("rightLeg", [-28, 0.1, 0.1]);
-    }
+    });
     const napas = cos(hidup * 103.2) * 2.865 + 2.865;
-    tambah("leftArm", [0, 0, -napas]); tambah("rightArm", [0, 0, napas]);
+    asli("animation.player.bob", () => { tambah("leftArm", [0, 0, -napas]); tambah("rightArm", [0, 0, napas]); });
     if (k === "renang") {
         const [x, z] = kayuh(hidup), kaki = cos(hidup * 390) * 17.2;
-        ganti("leftArm", [x, 180, z]); ganti("rightArm", [x, 180, -z]); ganti("leftLeg", [-kaki, -0.1, -0.1]); ganti("rightLeg", [kaki, 0.1, 0.1]);
-        ganti("head", [-45, 0, 0]); tambah("root", [90, 0, 0], [0, 5, 17]);
+        pasang("leftArm", [x, 180, z]); pasang("rightArm", [x, 180, -z]); pasang("leftLeg", [-kaki, -0.1, -0.1]); pasang("rightLeg", [kaki, 0.1, 0.1]);
+        pasang("head", [-45, 0, 0]); tambah("root", [90, 0, 0], [0, 5, 17]);
     }
-    if (k === "terbang") { ganti("head", [-45, 0, 0]); tambah("root", [100, 0, 0], [0, 5, 17]); }   // badan condong mengikuti arah pandang, di sini 10 derajat menukik
-    if (k === "tidur") { ganti("head", [30, 0, 0]); tambah("root", [-90, 0, 0]); }
+    if (k === "terbang") { pasang("head", [-45, 0, 0]); tambah("root", [100, 0, 0], [0, 5, 17]); }   // badan condong mengikuti arah pandang, di sini 10 derajat menukik
+    if (k === "tidur") { pasang("head", [30, 0, 0]); tambah("root", [-90, 0, 0]); }
     if (pukul > 0) {
         const s = sin((1 - (1 - pukul) ** 4) * 180), a = s * 1.2 + sin(pukul * 180);
-        tambah("body", [0, sin(360 * Math.sqrt(pukul)) * 10, 0]); tambah("leftArm", [-a * 10, 0, 0]); tambah("rightArm", [-a * 30, s ? 90 * s - 30 : 0, 0]);
+        asli("animation.player.attack.rotations", () => { tambah("body", [0, sin(360 * Math.sqrt(pukul)) * 10, 0]); tambah("leftArm", [-a * 10, 0, 0]); tambah("rightArm", [-a * 30, s ? 90 * s - 30 : 0, 0]); });
     }
     // di game kepala menghadap arah pandang, tidak ikut badan yang membungkuk atau memutar
     if (k === "jongkok") B.head.r[0] -= 28;

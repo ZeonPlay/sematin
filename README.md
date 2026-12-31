@@ -12,7 +12,7 @@ Masukkan `.geo.json` (atau `.bbmodel`), `.png`, `.animation.json`, dan `cosmetic
 
 Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Addon-nya sendiri tidak ada di repo ini.
 
-**Lihat pesanan:** pembeli membuka https://zeonplay.github.io/sematin/#lihat, memasukkan zip modelnya, lalu mencoba efeknya di manekin: entity yang dimunculkan script, partikel, dan barang di tangan. Urutannya ditulis di `interaksi.json` ([formatnya](https://zeonplay.github.io/sematin/panduan.html#pesanan)). Script dari zip tidak pernah dijalankan.
+**Lihat pesanan:** pembeli membuka https://zeonplay.github.io/sematin/#lihat, memasukkan zip modelnya, lalu mencoba efeknya di manekin: entity, partikel, suara, emote, armor, block, dan barang di tangan kanan atau kiri, juga dari sudut pandang orang pertama. Yang tidak bisa ditiru disebutkan di layarnya. Urutannya ditulis di `interaksi.json` ([formatnya](https://zeonplay.github.io/sematin/panduan.html#pesanan)). Script dari zip tidak pernah dijalankan.
 
 ## Isi
 

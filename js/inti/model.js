@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=013e3011";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=013e3011";
+import { Galat, bulat, jadiId } from "./json.js?v=46ea4a81";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=46ea4a81";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -37,7 +37,7 @@ function rapiKubus(c, tulang) {
             const f = c.uv?.[s];
             if (!f || !Array.isArray(f.uv)) continue;
             const bw = s === "up" || s === "down" ? [size[0], size[2]] : [s === "north" || s === "south" ? size[0] : size[2], size[1]];
-            k.uv[s] = { uv: f.uv.map(Number), uv_size: (f.uv_size ?? bw).map(Number), ...(f.uv_rotation ? { uv_rotation: f.uv_rotation } : {}) };
+            k.uv[s] = { uv: f.uv.map(Number), uv_size: (f.uv_size ?? bw).map(Number), ...(f.uv_rotation ? { uv_rotation: f.uv_rotation } : {}), ...(f.material_instance ? { material_instance: String(f.material_instance) } : {}) };
         }
     }
     return k;
@@ -56,6 +56,7 @@ function rapiGeo(id, tw, th, bones) {
         if (b.binding) t.ikat = String(b.binding);
         if (b.texture_meshes) t.jalaTexture = true;
         if (b.locators && Object.keys(b.locators).length) t.lokator = Object.fromEntries(Object.entries(b.locators).map(([k, v]) => [k, v3(Array.isArray(v) ? v : v?.offset)]));
+        const arah = Object.entries(t.lokator ?? {}).flatMap(([k]) => { const r = v3(b.locators[k]?.rotation); return r.some(Boolean) ? [[k, r]] : []; }); if (arah.length) t.lokatorPutar = Object.fromEntries(arah);
         out.push(t);
     }
     // induk yang hilang atau berputar dilepas
@@ -180,7 +181,8 @@ export function batas(bones, saring = () => true) {
 
 const dekat = (a, b, e = 0.3) => a.every((x, i) => Math.abs(x - b[i]) <= e);
 /** Buang badan player yang ikut terekspor sebagai acuan. */
-function buangAcuan(bones) {
+function buangAcuan(bones, utuh = false) {
+    if (utuh) return { bones, dibuang: 0 };
     const cocok = new Map();
     for (const b of bones) for (const c of b.cubes) {
         if ((c.inflate ?? 0) > 0.51 || c.rotation) continue;
@@ -205,7 +207,7 @@ const KATA = [["wajah", /glass|kacamata|mask|topeng|wajah|face|mata|eye|kumis|ja
 
 /** Baca niat pembuatnya: memakai kerangka player atau model lepas, dan cocoknya di mana. */
 export function telaah(geo, namaFile = "") {
-    const { bones, dibuang } = buangAcuan(geo.bones);
+    const { bones, dibuang } = buangAcuan(geo.bones, geo.utuh);
     const kotak = batas(bones);
     if (!kotak) throw new Galat("Isinya hanya badan player acuan, belum ada barangnya", "Tambahkan kubus barangmu, lalu ekspor ulang.");
     const isi = (n) => {
@@ -229,7 +231,7 @@ const titikTempel = (kotak, t) => [0, 1, 2].map((i) => t.sisi[i] < 0 ? kotak.min
 
 /** Geseran supaya model yang dibuat di titik nol pindah ke tempatnya. paksa: abaikan posisi asli. */
 export function letakOtomatis(geo, tempatId, paksa = false) {
-    const t = TEMPAT.find((x) => x.id === tempatId), k = batas(buangAcuan(geo.bones).bones);
+    const t = TEMPAT.find((x) => x.id === tempatId), k = batas(buangAcuan(geo.bones, geo.utuh).bones);
     const p = titikTempel(k, t), d = t.sasaran.map((x, i) => x - p[i]);
     if (tempatId === "kaki" && k.min[0] < -3 && k.max[0] > 3) d[0] = -(k.min[0] + k.max[0]) / 2;
     const longgar = { melayang: 20, lingkaran: 14 }[tempatId] ?? 9;
@@ -316,7 +318,7 @@ export function susun(geo, anim, o) {
     const catatan = [], awas = (teks) => catatan.push({ jenis: "awas", teks }), info = (teks) => catatan.push({ jenis: "catatan", teks });
     const { id } = o, tempat = TEMPAT.find((t) => t.id === o.tempat) ?? TEMPAT[0];
     const skala = Number(o.skala) > 0 ? Number(o.skala) : 1, geser = v3(o.geser), sesuai = o.mode === "sesuai";
-    const { bones: asal, dibuang } = buangAcuan(geo.bones);
+    const { bones: asal, dibuang } = buangAcuan(geo.bones, geo.utuh);
     if (dibuang) info(`${dibuang} kubus badan acuan dibuang, jadi player tidak dobel.`);
     if (asal.some((b) => b.jalaTexture)) awas("Bagian texture mesh dilewati karena tidak bisa dipakai di badan player.");
     const peta = new Map(asal.map((b) => [b.name, b])), kecil = new Map(asal.map((b) => [b.name.toLowerCase(), b]));
@@ -472,8 +474,8 @@ export function susun(geo, anim, o) {
     // titik partikel: di tulang barangnya, di badan player, atau di kaki kalau tulangnya tidak ada
     const lokator = {};
     for (const b of geo.bones) for (const [n, p] of Object.entries(b.lokator ?? {})) {
-        let x = b, t; while (x && !t) { t = nama.get(x.name.toLowerCase())?.[0]; const j = jangkarDari(x.name) ?? (BADAN[x.name] && x.name); if (!t && j) { lokator[n.toLowerCase()] = { badan: j, titik: p }; break; } if (!t) x = geo.bones.find((y) => y.name === x.parent); }
-        if (t) lokator[n.toLowerCase()] = { tulang: t, titik: pindah(p) };
+        let x = b, t; while (x && !t) { t = nama.get(x.name.toLowerCase())?.[0]; const j = jangkarDari(x.name) ?? (BADAN[x.name] && x.name); if (!t && j) { lokator[n.toLowerCase()] = { badan: j, titik: p, putar: b.lokatorPutar?.[n] }; break; } if (!t) x = geo.bones.find((y) => y.name === x.parent); }
+        if (t) lokator[n.toLowerCase()] = { tulang: t, titik: pindah(p), putar: b.lokatorPutar?.[n] };
     }
 
     const k = batas(bones.map((b) => ({ rotation: [0, 0, 0], ...b, cubes: b.cubes ?? [] })));
@@ -493,6 +495,15 @@ export function susun(geo, anim, o) {
         tetap, keadaan: Object.fromEntries(keadaan), reaksiKena: keadaan.has("kena"),
         variabel: [...semuaVariabel], catatan, kotak: k, letakBarang: { pusat: c, geser, skala }, asal: Object.fromEntries(nama), lokator,
     };
+}
+
+/** Muka-muka poly_mesh: tiap sudut berupa [letak, arah, uv], uv sudah 0 sampai 1 dari kiri atas. */
+export function mukaMesh(m, tw, th) {
+    const P = m.positions ?? [], N = m.normals ?? [], U = m.uvs ?? [], n = m.polys === "tri_list" ? 3 : 4;
+    const muka = Array.isArray(m.polys) ? m.polys : Array.from({ length: Math.floor(P.length / n) }, (_, i) => Array.from({ length: n }, (_, j) => [i * n + j, i * n + j, i * n + j]));
+    // uv mesh dihitung dari bawah, tidak seperti uv kubus
+    const sudut = ([a, b, c]) => { const u = U[c] ?? [0, 0], x = m.normalized_uvs ? 1 : 1 / tw, y = m.normalized_uvs ? 1 : 1 / th; return P[a] && [P[a], N[b] ?? [0, 1, 0], [u[0] * x, 1 - u[1] * y]]; };
+    return muka.map((f) => { const s = f.map(sudut).filter(Boolean); return s.length > 3 && s[3].every((x, i) => String(x) === String(s[2][i])) ? s.slice(0, 3) : s; }).filter((f) => f.length > 2);
 }
 
 /** Sisi yang mengambil gambar di luar texture. */
