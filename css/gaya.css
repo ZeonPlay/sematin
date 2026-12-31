@@ -88,6 +88,27 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 456px; gap: 24px; pa
 .lanjut { display: flex; gap: 8px; }
 .lanjut .utama { flex: 1; }
 
+/* lihat pesanan */
+.langkah > .polos { padding: 0; }
+.langkah > .polos::before { display: none; }
+.polos .badan { margin: 0 0 16px; }
+.polos h2 { font-size: 20px; line-height: 24px; }
+.pesanan .kaki { padding-left: 0; }
+.daftar-efek { display: grid; gap: 8px; }
+.efek { position: relative; overflow: hidden; display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 48px; padding: 12px 16px; border: 1px solid var(--garis2); border-radius: 8px; background: none; text-align: left; cursor: pointer; transition: background-color .15s var(--lengkung), border-color .15s var(--lengkung); }
+.efek:hover { background: var(--latar); }
+.efek[aria-pressed=true] { border-color: var(--benang); background: #f7e6dc; }
+.efek .ik { color: var(--benang); }
+.efek b { display: block; font-weight: 500; line-height: 20px; }
+.efek span span { display: block; color: var(--samar); font-size: 13px; line-height: 18px; }
+.efek[aria-pressed=true] span span { color: var(--redup); }
+.efek i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--benang); transform: scaleX(0); transform-origin: left; }
+.rincian { display: grid; font-size: 14px; }
+.rincian > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--garis); }
+.rincian > div:first-child { border-top: 0; }
+.rincian dt { color: var(--redup); }
+.rincian dd { font-variant-numeric: tabular-nums; }
+
 .wadah { border: 2px dashed var(--garis2); border-radius: 12px; padding: 24px 16px; text-align: center; display: grid; gap: 12px; justify-items: center; }
 .wadah p { color: var(--redup); font-size: 14px; line-height: 20px; max-width: 34ch; }
 .wadah .baris { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -210,8 +231,10 @@ dialog::backdrop { background: rgb(42 29 20 / .45); }
   .gerakan { flex-wrap: nowrap; overflow-x: auto; }
   .gerakan button { flex: none; }
   .alat .kanan { justify-content: flex-end; }
+  .atas nav .tombol { padding: 0 8px; }
   .langkah > li { padding-left: 40px; }
   .badan { padding: 16px; margin-left: -40px; position: relative; }
+  .polos .badan { margin-left: 0; }
   .kaki { padding-left: 0; }
   .anim { grid-template-columns: 1fr; gap: 4px; }
   .geser .angka { grid-template-columns: 40px 56px 40px; }

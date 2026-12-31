@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=98f8c1f4";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=98f8c1f4";
+import { Galat, bulat, jadiId } from "./json.js?v=013e3011";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=013e3011";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -53,6 +53,7 @@ function rapiGeo(id, tw, th, bones) {
         const t = { name: nama, parent: b.parent, pivot: v3(b.pivot), rotation: v3(b.rotation ?? b.bind_pose_rotation), cubes: [] };
         if (!b.neverRender) t.cubes = (b.cubes ?? []).filter((c) => c && c.size).map((c) => rapiKubus(c, b));
         if (b.poly_mesh?.positions) t.poly_mesh = b.poly_mesh;
+        if (b.binding) t.ikat = String(b.binding);
         if (b.texture_meshes) t.jalaTexture = true;
         if (b.locators && Object.keys(b.locators).length) t.lokator = Object.fromEntries(Object.entries(b.locators).map(([k, v]) => [k, v3(Array.isArray(v) ? v : v?.offset)]));
         out.push(t);

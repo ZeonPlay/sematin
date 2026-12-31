@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panduan Sematin</title><meta name="description" content="Dari model di Blockbench sampai dipakai di Minecraft">
-<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=98f8c1f4">
+<meta name="theme-color" content="#f4ece0"><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/gaya.css?v=013e3011">
 </head>
 <body>
 <header class="atas"><a class="merek" href="index.html"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a><nav><a class="tombol sepi" href="index.html">Kembali memasang</a></nav></header>
@@ -80,6 +80,43 @@
 <li>Partikel, suara, dan senjata khusus belum bisa dipasang dari sini.</li>
 <li>Manekin mendekati gerakan di game, tapi tidak persis sama. Selalu coba di dunia uji sebelum dipasang ke server.</li>
 </ul>
+
+<h2 id="pesanan">Zip pesanan untuk pembeli</h2>
+<p>Pembeli membuka <b>Lihat pesanan</b>, memasukkan zip darimu, lalu melihat modelnya di manekin dan mencoba efeknya. Alamat langsungnya diakhiri <code>#lihat</code>. File di zip itu tidak dikirim ke mana pun.</p>
+<p>Isi zip-nya sama dengan resource pack, cukup bagian milik model itu:</p>
+<table>
+<tr><th>Folder</th><th>Isi</th></tr>
+<tr><td><code>models</code>, <code>textures</code>, <code>animations</code></td><td>Hasil ekspor Blockbench</td></tr>
+<tr><td><code>entity</code>, <code>attachables</code>, <code>render_controllers</code></td><td>Supaya texture bergerak dan rumusnya ikut main</td></tr>
+<tr><td><code>particles</code></td><td>Partikelnya, dengan gambarnya di <code>textures</code></td></tr>
+<tr><td><code>interaksi.json</code></td><td>Urutan efek yang di game dijalankan script. Boleh tidak ada</td></tr>
+</table>
+<p>Tanpa <code>interaksi.json</code>, tiap entity dan partikel tetap mendapat tombolnya sendiri. Dengan file itu, kamu yang menentukan nama tombol dan urutannya:</p>
+<pre>{
+  "nama": "Pedang Es",
+  "keterangan": "Membekukan lawan",
+  "interaksi": [
+    {
+      "nama": "Kena musuh",
+      "keterangan": "Lawan membeku sebentar",
+      "langkah": [
+        { "detik": 0, "sasaran": [0, 0, 2] },
+        { "detik": 0.3, "gerakan": "pukul" },
+        { "detik": 0.4, "entity": "toko:bongkah_es", "letak": [0, 0, 2], "lama": 1.5 },
+        { "detik": 0.4, "partikel": "toko:serpih_es", "letak": [0, 1, 2] }
+      ]
+    }
+  ]
+}</pre>
+<table>
+<tr><th>Langkah</th><th>Yang terjadi</th></tr>
+<tr><td><code>sasaran</code></td><td>Lawan berdiri di letak itu</td></tr>
+<tr><td><code>gerakan</code></td><td>Gerak player: pukul, kena, lari, jongkok, udara, dan lainnya</td></tr>
+<tr><td><code>entity</code></td><td>Entity muncul. <code>lama</code> dalam detik, <code>putar</code> dalam derajat, <code>ke</code> kalau melesat ke letak lain</td></tr>
+<tr><td><code>partikel</code></td><td>Partikel muncul</td></tr>
+<tr><td><code>atur</code></td><td>Mengubah property, query, atau variable, misalnya <code>{ "toko:marah": 1 }</code></td></tr>
+</table>
+<p>Letak ditulis dalam blok dari kaki player: kanan, atas, depan. Suara tidak diputar di web.</p>
 </main>
 </body>
 </html>

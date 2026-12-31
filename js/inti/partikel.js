@@ -1,5 +1,5 @@
 // Partikel Bedrock secukupnya untuk pratinjau. Posisi dalam blok, sumbu x sudah dibalik seperti modelnya.
-import { molang, program } from "./molang.js?v=98f8c1f4";
+import { molang, program } from "./molang.js?v=013e3011";
 
 const acak = Math.random, BATAS = 700;
 const f = (x, k, d = 0) => x === undefined ? d : molang(x)(k), v3 = (x, k, d = [0, 0, 0]) => [0, 1, 2].map((i) => f(x?.[i], k, d[i]));
@@ -55,10 +55,18 @@ export class Partikel {
             if (b.umur >= b.lama || l?.expiration_expression && f(l.expiration_expression, k)) { b.p.jumlah--; return false; }
             if (m) { const a = v3(m.linear_acceleration, k), h = f(m.linear_drag_coefficient, k); for (let i = 0; i < 3; i++) b.laju[i] += (a[i] - h * b.laju[i]) * d; b.gasing += (f(m.rotation_acceleration, k) - f(m.rotation_drag_coefficient, k) * b.gasing) * d; }
             for (let i = 0; i < 3; i++) b.pos[i] += b.laju[i] * d;
+            this.#jatuh(b, m, d);
             b.sudut += b.gasing * d; if (!b.p.setempat) b.hanyut += hanyut * d;
             if (r?.relative_position) b.rel = v3(r.relative_position, k); if (r?.rotation !== undefined) b.sudut = f(r.rotation, k);
             return true;
         });
+    }
+    /** Mendarat di lantai, kalau panggungnya punya lantai setinggi kaki player. */
+    #jatuh(b, m, d) {
+        const t = b.p.c["minecraft:particle_motion_collision"], a = b.asal?.elements; if (this.lantai === undefined || !t || !m || !a) return;
+        const dasar = this.lantai + (Number(t.collision_radius) || 0) - a[13] / this.blok; if (b.pos[1] > dasar || b.laju[1] > 0) return;
+        if (t.expire_on_contact) { b.lama = b.umur; return; }
+        const seret = Math.max(0, 1 - (Number(t.collision_drag) || 0) * d); b.pos[1] = dasar; b.laju = [b.laju[0] * seret, -b.laju[1] * (Number(t.coefficient_of_restitution) || 0), b.laju[2] * seret]; if (b.laju[1] < 0.3) b.laju[1] = 0;
     }
     #lahir(p, q, titik) {
         const { c } = p, v = Object.create(p.v), k = { q, v }; for (let i = 1; i < 5; i++) v[`particle_random_${i}`] = acak(); v.particle_age = 0; v.particle_lifetime = 1;

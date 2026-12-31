@@ -9,17 +9,18 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f4ece0">
 <meta property="og:title" content="Sematin"><meta property="og:description" content="Pasang model Blockbench ke badan player, tanpa menulis kode">
-<script src="js/lokal.js?v=98f8c1f4"></script>
+<script src="js/lokal.js?v=013e3011"></script>
 <link rel="icon" href="favicon.svg">
 <link rel="preload" href="huruf/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/gaya.css?v=98f8c1f4">
+<link rel="stylesheet" href="css/gaya.css?v=013e3011">
 </head>
 <body>
 <header class="atas">
   <a class="merek" href="./"><img src="favicon.svg" alt="" width="24" height="24">Sematin</a>
   <nav>
-    <button type="button" class="tombol sepi" id="buka-isi" hidden><svg class="ik"><use href="ikon.svg?v=98f8c1f4#list"/></svg><span id="teks-isi">Isi addon</span></button>
-    <a class="tombol sepi" href="panduan.html"><svg class="ik"><use href="ikon.svg?v=98f8c1f4#book-open"/></svg>Panduan</a>
+    <button type="button" class="tombol sepi" id="buka-isi" hidden><svg class="ik"><use href="ikon.svg?v=013e3011#list"/></svg><span id="teks-isi">Isi addon</span></button>
+    <a class="tombol sepi" id="buka-lihat" href="#lihat"><svg class="ik"><use href="ikon.svg?v=013e3011#eye"/></svg><span id="teks-lihat">Lihat pesanan</span></a>
+    <a class="tombol sepi" href="panduan.html"><svg class="ik"><use href="ikon.svg?v=013e3011#book-open"/></svg>Panduan</a>
   </nav>
 </header>
 <main>
@@ -30,13 +31,13 @@
     <div class="alat">
       <div class="gerakan" id="gerakan" role="group" aria-label="Coba gerakan"></div>
       <div class="kanan">
-        <button type="button" class="tombol kaca" id="balik"><svg class="ik"><use href="ikon.svg?v=98f8c1f4#flip-horizontal-2"/></svg><span>Lihat belakang</span></button>
+        <button type="button" class="tombol kaca" id="balik"><svg class="ik"><use href="ikon.svg?v=013e3011#flip-horizontal-2"/></svg><span>Lihat belakang</span></button>
       </div>
     </div>
     <div class="alat atas-kanan"><div>
       <button type="button" class="tombol kaca" id="ramping" aria-pressed="false" hidden>Lengan ramping</button>
-      <label class="tombol kaca"><svg class="ik"><use href="ikon.svg?v=98f8c1f4#image"/></svg><span id="teks-skin">Pakai skin-mu</span><input type="file" id="skin" accept="image/png"></label>
-      <button type="button" class="tombol kaca kotak" id="lepas-skin" aria-label="Lepas skin, kembali ke manekin" title="Kembali ke manekin" hidden><svg class="ik"><use href="ikon.svg?v=98f8c1f4#x"/></svg></button>
+      <label class="tombol kaca"><svg class="ik"><use href="ikon.svg?v=013e3011#image"/></svg><span id="teks-skin">Pakai skin-mu</span><input type="file" id="skin" accept="image/png"></label>
+      <button type="button" class="tombol kaca kotak" id="lepas-skin" aria-label="Lepas skin, kembali ke manekin" title="Kembali ke manekin" hidden><svg class="ik"><use href="ikon.svg?v=013e3011#x"/></svg></button>
     </div></div>
   </section>
   <section class="kerja" aria-label="Langkah pemasangan">
@@ -53,6 +54,6 @@
 <input type="file" id="pilih" multiple hidden>
 <input type="file" id="pilih-folder" webkitdirectory hidden>
 <noscript><p class="siap">Sematin butuh JavaScript untuk bekerja.</p></noscript>
-<script type="module" src="js/app.js?v=98f8c1f4"></script>
+<script type="module" src="js/app.js?v=013e3011"></script>
 </body>
 </html>

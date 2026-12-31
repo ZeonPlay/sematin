@@ -1,7 +1,7 @@
 // Membuat contoh (berkas/contoh.*) dan template Blockbench. Jalankan: node uji/buat_berkas.mjs
 import { writeFileSync } from "node:fs";
-import { tulisPng } from "../js/inti/png.js?v=98f8c1f4";
-import { BADAN, KOTAK } from "../js/inti/tetapan.js?v=98f8c1f4";
+import { tulisPng } from "../js/inti/png.js?v=013e3011";
+import { BADAN, KOTAK } from "../js/inti/tetapan.js?v=013e3011";
 
 const W = 128, px = new Uint8Array(W * W * 4);
 let rak = [0, 0, 0], benih = 7;

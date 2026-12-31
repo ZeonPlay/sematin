@@ -1,6 +1,6 @@
 // Memainkan barang persis seperti resource pack aslinya: rumus di file player, animation controller, render controller, dan pemicu partikel.
-import { molang, nilai, program } from "./molang.js?v=98f8c1f4";
-import { NS } from "./tetapan.js?v=98f8c1f4";
+import { molang, nilai, program } from "./molang.js?v=013e3011";
+import { NS } from "./tetapan.js?v=013e3011";
 
 const kecil = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
 const larik = (x) => Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];
@@ -42,8 +42,11 @@ export class Paket {
         if (!this.siap.has(k)) this.siap.set(k, this.#cari(String(geo).toLowerCase(), slot));
         return this.siap.get(k);
     }
-    #cari(geo, slot) {
+    /** Pemain baru dengan jamnya sendiri, untuk entity yang dimunculkan. @param {string} [id] nama entity-nya */
+    lahir(geo, id) { const p = this.#cari(String(geo).toLowerCase(), "", id); return p?.hanyaRumus ? null : p; }
+    #cari(geo, slot, id) {
         for (const d of this.deskripsi) {
+            if (id && String(d.identifier).toLowerCase() !== id) continue;
             const kunci = Object.entries(kecil(d.geometry)).filter(([, v]) => String(v).toLowerCase() === geo).map(([k]) => k); if (!kunci.length) continue;
             const gambar = larik(d.render_controllers).map(bersyarat).map(([n, syarat]) => ({ n, syarat, isi: this.rc[n] })).filter(({ isi }) => isi && this.#bentuk(isi).some((g) => kunci.includes(g)));
             const p = new Pemain(this, d, gambar); p.cariProperti(); return p;
@@ -65,7 +68,7 @@ class Pemain {
         this.ulang();
     }
     ulang() { this.v = { gliding_speed_value: 1, is_first_person: 0, attack_time: 0 }; this.jam = new Map(); this.kendali = new Map(); this.mulai = false; this.tembak = []; this.umur = 0; }
-    #q(q) { q.property = (n) => this.prop[n] ?? 0; q.delta_time ??= 0.05; q.get_equipped_item_name = () => ""; return q; }
+    #q(q) { Object.assign(q, this.paksaQ); q.property = (n) => this.prop[n] ?? 0; q.delta_time ??= 0.05; q.get_equipped_item_name = () => ""; return q; }
     #rumus(q) { const k = { q: this.#q(q), v: this.v }; if (!this.mulai) { this.awal(k); this.mulai = true; } this.tiap(k); return k; }
 
     /** Cari properti (misalnya barang mana yang sedang dipakai) yang membuat model ini tampil. */
