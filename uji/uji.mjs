@@ -1,20 +1,20 @@
 // Jalankan: node uji/uji.mjs. Memakai addon tiruan, jadi tidak perlu file siapa pun.
 import assert from "node:assert/strict";
-import { Addon, periksa } from "../js/inti/addon.js?v=57eb28dd";
-import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=57eb28dd";
-import { bacaPng, bacaTga, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=57eb28dd";
-import { bacaJson, jadiId } from "../js/inti/json.js?v=57eb28dd";
-import { cocokTekstur, letakOtomatis, mukaMesh, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=57eb28dd";
-import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=57eb28dd";
-import { molang, nilai, program, telitiMolang } from "../js/inti/molang.js?v=57eb28dd";
-import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=57eb28dd";
-import { Paket } from "../js/inti/asli.js?v=57eb28dd";
-import { Partikel, kurva } from "../js/inti/partikel.js?v=57eb28dd";
-import { adaTiruan, buatTiruan } from "../js/inti/tiruan.js?v=57eb28dd";
-import { geoBawaan } from "../js/inti/bawaan.js?v=57eb28dd";
-import { bacaBlok, geoBlok, geoDariBlok, jalurBlok, rupaBlok } from "../js/inti/blok.js?v=57eb28dd";
-import { periksaKemampuan } from "../js/inti/kemampuan.js?v=57eb28dd";
-import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=57eb28dd";
+import { Addon, periksa } from "../js/inti/addon.js?v=15f737a7";
+import { Entri, bukaZip, rapiJalur, tulisZip } from "../js/inti/zip.js?v=15f737a7";
+import { bacaPng, bacaTga, bertandaNyala, kepalaPng, tulisPng } from "../js/inti/png.js?v=15f737a7";
+import { bacaJson, jadiId } from "../js/inti/json.js?v=15f737a7";
+import { cocokTekstur, letakOtomatis, mukaMesh, muatAnim, muatBB, muatGeo, susun, tebakKapan, telaah, uvKeluar } from "../js/inti/model.js?v=15f737a7";
+import { KOTAK, TEMPAT } from "../js/inti/tetapan.js?v=15f737a7";
+import { molang, nilai, program, telitiMolang } from "../js/inti/molang.js?v=15f737a7";
+import { cariTexture, petaIsi, petaPaket } from "../js/inti/cocok.js?v=15f737a7";
+import { Paket } from "../js/inti/asli.js?v=15f737a7";
+import { Partikel, kurva } from "../js/inti/partikel.js?v=15f737a7";
+import { adaTiruan, buatTiruan } from "../js/inti/tiruan.js?v=15f737a7";
+import { geoBawaan } from "../js/inti/bawaan.js?v=15f737a7";
+import { bacaBlok, geoBlok, geoDariBlok, jalurBlok, rupaBlok } from "../js/inti/blok.js?v=15f737a7";
+import { periksaKemampuan } from "../js/inti/kemampuan.js?v=15f737a7";
+import { KECEPATAN, LOMPAT, Langkah, lompat, pose } from "../js/inti/gerak.js?v=15f737a7";
 import { png, topi } from "./dasar.mjs";
 import { readFileSync } from "node:fs";
 
@@ -180,7 +180,7 @@ const uji = {
         assert.throws(() => muatAnim({ animation_controllers: {} }), /controller/);
     },
     async "semua waktu main animasi menghasilkan addon yang lolos"() {
-        const { KAPAN } = await import("../js/inti/tetapan.js?v=57eb28dd"), a = await buka(), anim = [], kapan = {};
+        const { KAPAN } = await import("../js/inti/tetapan.js?v=15f737a7"), a = await buka(), anim = [], kapan = {};
         for (const k of KAPAN) { const n = `animation.x.${k.id}`; anim.push({ nama: n, isi: { bones: { topi: { rotation: { "0.0": [0, 0, 0], 0.5: [0, 10, 0] } } } } }); kapan[n] = k.id; }
         await a.pasang(barang({ anim }, { kapan, bawaan: "goyang" })); lolos(await periksa((await a.simpan()).blob));
         assert.ok(a.player.properties["aksesoris:kena_pukul"]); assert.equal(new TextDecoder().decode(await a.entri.get("Contoh-BP/scripts/main.js").baca()).match(/sematin_reaksi/g).length, 1);
@@ -260,7 +260,7 @@ const uji = {
         const n = new Paket(isi, semua).untuk("geometry.baru", "kepala"); assert.ok(n.hanyaRumus); n.maju(0.5, {}); assert.equal(n.v.f, 45); assert.equal(new Paket().untuk("geometry.x", "kepala"), null);
     },
     async "interaksi.json: urut, dibatasi, dan yang salah dilaporkan"() {
-        const { bacaInteraksi, interaksiOtomatis, jangkauan } = await import("../js/inti/pameran.js?v=57eb28dd");
+        const { bacaInteraksi, interaksiOtomatis, jangkauan } = await import("../js/inti/pameran.js?v=15f737a7");
         const h = bacaInteraksi({ nama: "Pedang", model: ["Geometry.A", { geometry: "geometry.b", nama: "B" }, 5], interaksi: [
             { nama: "Kena", langkah: [{ detik: 2, partikel: "a:x" }, { detik: 0, entity: "A:Es", letak: [0, 0, 999], lama: 1e9, ke: [1, 0, 2] }, { detik: 1, gerakan: "terbalik" }, { detik: 0.5, atur: { "a:B": true, "variable.c": "Dua", d: {} }, lama: 1 }, { detik: 0, sasaran: [0, 0, 2] }] },
             { nama: "Kosong", langkah: [] }, null] });

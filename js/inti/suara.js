@@ -1,5 +1,5 @@
 // Suara dari resource pack: sound_definitions.json menunjuk ke file ogg atau wav.
-import { adaTiruan, buatTiruan } from "./tiruan.js?v=57eb28dd";
+import { adaTiruan, buatTiruan } from "./tiruan.js?v=15f737a7";
 
 const acak = (x, d) => Array.isArray(x) ? Number(x[0]) + Math.random() * (Number(x[1]) - Number(x[0])) : Number.isFinite(Number(x)) && x !== undefined && x !== null ? Number(x) : d;
 

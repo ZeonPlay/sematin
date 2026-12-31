@@ -1,14 +1,14 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=57eb28dd";
-import { Galat, bacaJson } from "./inti/json.js?v=57eb28dd";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=57eb28dd";
-import { adalahPng, bacaPng, bacaTga, bertandaNyala, tulisPng } from "./inti/png.js?v=57eb28dd";
+import { Addon, periksa } from "./inti/addon.js?v=15f737a7";
+import { Galat, bacaJson } from "./inti/json.js?v=15f737a7";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=15f737a7";
+import { adalahPng, bacaPng, bacaTga, bertandaNyala, tulisPng } from "./inti/png.js?v=15f737a7";
 
-import { bacaBlok, geoBlok } from "./inti/blok.js?v=57eb28dd";
-import { geoBawaan } from "./inti/bawaan.js?v=57eb28dd";
-import { bacaInteraksi } from "./inti/pameran.js?v=57eb28dd";
-import { bukaZip } from "./inti/zip.js?v=57eb28dd";
-import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=57eb28dd";
+import { bacaBlok, geoBlok } from "./inti/blok.js?v=15f737a7";
+import { geoBawaan } from "./inti/bawaan.js?v=15f737a7";
+import { bacaInteraksi } from "./inti/pameran.js?v=15f737a7";
+import { bukaZip } from "./inti/zip.js?v=15f737a7";
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=15f737a7";
 
 /** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
 const isiTexture = new Map();

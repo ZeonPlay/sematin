@@ -1,9 +1,9 @@
 // Tampilan "Lihat pesanan": pembeli membuka zip model buatannya, lalu mencoba efeknya di manekin.
-import { TULANG_BADAN, Paket } from "./inti/asli.js?v=57eb28dd";
-import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=57eb28dd";
-import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=57eb28dd";
-import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=57eb28dd";
-import { Suara } from "./inti/suara.js?v=57eb28dd";
+import { TULANG_BADAN, Paket } from "./inti/asli.js?v=15f737a7";
+import { geoDariBlok, jalurBlok, rupaBlok } from "./inti/blok.js?v=15f737a7";
+import { periksaKemampuan, suaraDipakai } from "./inti/kemampuan.js?v=15f737a7";
+import { gayaOtomatis, interaksiOtomatis, jangkauan, jariJari } from "./inti/pameran.js?v=15f737a7";
+import { Suara } from "./inti/suara.js?v=15f737a7";
 
 const rapi = (s) => String(s).split(":").pop().split(".").pop().replace(/[_-]+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
 const SIMPAN = ["barang", "aktif", "langkah", "tekstur", "anim", "peta", "sumber", "semuaAnim", "paket", "petaPartikel", "rumus", "hasil"];
@@ -16,7 +16,7 @@ const KOSONG = { w: 1, h: 1, px: new Uint8Array([150, 150, 150, 255]) };
 
 /** @param {any} a alat dari app.js */
 export function buatPesanan(a) {
-    const { S, $, el, ik, tombol, kerja, kabar, lapisan, dariPaket, cariPartikel, rakit, isiPx, pilihan, jalurTexture } = a, P = () => S.pesanan;
+    const { S, $, el, ik, tombol, kerja, kabar, lapisan, dariPaket, cariPartikel, rakit, isiPx, pilihan, pilihanTexture, jalurTexture } = a, P = () => S.pesanan;
     let simpanan = null, jalan = -1, bilah = null, giliran = 0, senyap = false;
     const baru = (x = {}) => ({ entity: new Map(), blok: new Map(), interaksi: [], partikel: [], gaya: [], bunyi: [], catatan: [], bersama: false, pakai: new Set(), tangan: "kanan", suara: null, ...x });
     const panggung = () => a.panggung();
@@ -158,7 +158,7 @@ export function buatPesanan(a) {
             else if (ya) p.pakai.delete(x);
             else { const penuh = S.barang.filter((b) => p.pakai.has(b) && b.jenis === "pegang"); if (x.jenis === "pegang" && penuh.length > 1) p.pakai.delete(penuh[1]); p.pakai.add(x); }
             gambar(); a.susunUlang();
-        } }, x.data.nama || x.berkas);
+        } }, x.data.nama || rapi(x.geo[0].id));
     };
     const TANGAN = [["kanan", "Tangan kanan"], ["kiri", "Tangan kiri"], ["dua", "Dua-duanya"]];
     function gambar() {
@@ -175,10 +175,13 @@ export function buatPesanan(a) {
         const baris = (nama, isi) => el("div", {}, el("dt", {}, nama), el("dd", {}, isi)), n0 = p.interaksi.length, n1 = n0 + Math.min(40, p.partikel.length);
         const pegang = !p.bersama && b?.jenis === "pegang", tangan = p.tangan || b?.tangan || "kanan", state = !p.bersama && b?.jenis === "blok" ? Object.entries(b.blok.state).filter(([n, v]) => v.length > 1 && n !== "minecraft:multi_block_part") : [];
         const nilai = (v) => v === true ? "Ya" : v === false ? "Tidak" : rapi(v), lipat = (judul, ...isi) => el("details", {}, el("summary", {}, ik("chevron-down"), judul), el("div", {}, ...isi));
+        // nama gambarnya tidak nyambung dengan modelnya: dipilih sendiri di sini
+        const gambarnya = b && b.jenis !== "blok" && !p.bersama ? pilihanTexture(b) : null;
         $("#langkah").replaceChildren(el("li", { className: "polos" },
             (pegang || state.length > 0) && el("div", { className: "badan" },
                 pegang && el("div", { className: "antre", role: "group", "aria-label": "Tangan yang memegang" }, TANGAN.map(([k, n]) => el("button", { type: "button", "aria-pressed": String(k === tangan), onclick: () => { p.tangan = k; gambar(); a.susunUlang(); } }, n))),
                 ...state.map(([n, v]) => el("div", { className: "isian" }, el("label", {}, el("span", {}, rapi(n)), pilihan(v.map((x) => [String(x), nilai(x)]), String(b.state[n]), (x) => { b.state = { ...b.state, [n]: v.find((y) => String(y) === x) }; a.susunUlang(); }))))),
+            gambarnya && el("div", { className: "badan" }, gambarnya),
             n0 > 0 && el("div", { className: "badan" }, el("h2", {}, "Coba efeknya"), el("div", { className: "daftar-efek" }, p.interaksi.map(tombolEfek))),
             el("div", { className: "badan" }, el("h2", {}, b ? "Isi modelnya" : "Isi zip-nya"), el("dl", { className: "rincian" }, b && baris("Bentuk", [kubus > 0 || !muka ? `${a.ribu(kubus)} kubus` : "", muka > 0 ? `${a.ribu(muka)} muka mesh` : ""].filter(Boolean).join(", ")), b && baris("Texture", ukuran), anim > 0 && baris("Animasi", String(anim)), p.partikel.length > 0 && baris("Partikel", String(p.partikel.length)), p.bunyi.length > 0 && baris("Suara", String(p.bunyi.length))),
                 p.partikel.length > 0 && lipat("Lihat partikelnya satu per satu", el("div", { className: "daftar-efek" }, p.partikel.slice(0, 40).map((k, i) => tombolEfek({ nama: rapi(k), keterangan: "", model: "", lama: 2, langkah: [{ detik: 0, partikel: k, letak: [0, 1, 1.5], putar: 0 }] }, n0 + i)))),

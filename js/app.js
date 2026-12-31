@@ -1,11 +1,11 @@
 // Tampilan. Semua pekerjaan berat dititipkan ke pekerja.js, manekin dimuat belakangan.
-import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=57eb28dd";
-import { jadiId } from "./inti/json.js?v=57eb28dd";
-import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=57eb28dd";
-import { Paket } from "./inti/asli.js?v=57eb28dd";
-import { TITIK, buatPesanan } from "./pesanan.js?v=57eb28dd";
-import { bacaPng } from "./inti/png.js?v=57eb28dd";
-import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=57eb28dd";
+import { BADAN, BAHAN, BAWAAN, JANGKAR, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=15f737a7";
+import { jadiId } from "./inti/json.js?v=15f737a7";
+import { batang, cocokTekstur, mirip, tebakKapan } from "./inti/model.js?v=15f737a7";
+import { Paket } from "./inti/asli.js?v=15f737a7";
+import { TITIK, buatPesanan } from "./pesanan.js?v=15f737a7";
+import { bacaPng } from "./inti/png.js?v=15f737a7";
+import { ambil, ambilSkin, simpan as simpanLokal, simpanSkin } from "./simpanan.js?v=15f737a7";
 
 const $ = (s) => document.querySelector(s);
 /** @param {string} t @param {Record<string,any>} [p] @param {...any} isi */
@@ -24,7 +24,7 @@ async function berkas(n) {
     if (SATU) return new Blob([Uint8Array.from(atob(SATU.berkas[n]), (c) => c.charCodeAt(0))]);
     const r = await fetch(`berkas/${n}`); if (!r.ok) throw new Error("Contohnya gagal dimuat, coba muat ulang halaman ini"); return r.blob();
 }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=57eb28dd#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=15f737a7#${n}`); s.append(u); return s; }
 const tombol = (teks, onclick, kelas = "", ikon) => el("button", { type: "button", className: `tombol ${kelas}`, onclick }, ikon && ik(ikon), teks);
 const ribu = (n) => Number(n).toLocaleString("id-ID");
 const versiTeks = (v) => Array.isArray(v) ? v.join(".") : String(v);
@@ -40,7 +40,7 @@ const kini = () => S.barang[S.aktif];
 let nomor = 0, pekerja;
 const tunggu = new Map();
 function nyalakan() {
-    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=57eb28dd", import.meta.url), { type: "module" });
+    pekerja = SATU ? new Worker(URL.createObjectURL(new Blob([SATU.pekerja], { type: "text/javascript" }))) : new Worker(new URL("./pekerja.js?v=15f737a7", import.meta.url), { type: "module" });
     pekerja.onmessage = ({ data: d }) => {
         const t = tunggu.get(d.n); if (!t) return;
         if (d.lapor) return proses(...d.lapor);
@@ -75,7 +75,7 @@ const gambarSiap = (async () => {
     await new Promise((r) => (window.requestIdleCallback ?? setTimeout)(r));
     await document.fonts.load("600 32px Bricolage").catch(() => {});
     try {
-        const { Panggung } = await import("./panggung.js?v=57eb28dd");
+        const { Panggung } = await import("./panggung.js?v=15f737a7");
         panggung = new Panggung($("#kanvas")); panggung.cari = cariPartikel; panggung.partikel.daftar = (id) => S.sumber.partikel[id]; if (S.pesanan) panggung.pameran(true); $("#kanvas").classList.add("ada"); $("#siap").hidden = true; window.panggung = panggung;
     } catch (e) { console.error(e); gagalPanggung = true; $("#siap").textContent = "Manekin 3D tidak bisa tampil di browser ini. Pemasangan tetap bisa dilanjutkan."; }
 })();
@@ -128,7 +128,7 @@ async function susunUlang() {
     let x; try { x = await rakit(b); } catch (e) { b.galat = e.message; kabar(e.message, e.saran); return; }
     if (g !== giliran || dipilih !== kini()) return;
     const { h, gambar: t, paket } = x, asli = Boolean(paket?.asli); b.susunan = h; b.galat = "";
-    const hanya = asli && paket.pemain.saat; $("#tanpa").hidden = Boolean(t) && !hanya; $("#tanpa").textContent = t && hanya ? `Di game ini hanya muncul saat ${NAMA_COBA[hanya].toLowerCase()}` : b.calon?.length ? "Baru bentuknya, pilih gambarnya di langkah 1" : "Baru bentuknya, gambarnya (PNG) belum dimasukkan";
+    const hanya = asli && paket.pemain.saat; $("#tanpa").hidden = Boolean(t) && !hanya; $("#tanpa").textContent = t && hanya ? `Di game ini hanya muncul saat ${NAMA_COBA[hanya].toLowerCase()}` : b.calon?.length ? S.pesanan ? "Baru bentuknya, pilih gambarnya di bawah" : "Baru bentuknya, pilih gambarnya di langkah 1" : "Baru bentuknya, gambarnya (PNG) belum dimasukkan";
     // barang yang hanya muncul di satu keadaan langsung diperlihatkan di situ, lalu dikembalikan waktu pindah barang
     if (S.tampil !== b) { if (hanya) { S.pinjam = true; coba = hanya; panggung?.main(hanya); } else if (S.pinjam) { S.pinjam = false; coba = "diam"; panggung?.main(coba); } S.tampil = b; }
     try { panggung?.pasang(h, t, b.bahan, t?.nyala, paket); panggung?.letakkan(opsi(b)); } catch (e) { console.error(e); kabar(`Pratinjau ${b.data.nama || b.berkas} gagal tampil`, "Barangnya tetap bisa dipasang."); }
@@ -186,6 +186,8 @@ async function terima(file) {
         proses("Membaca file", 0, 1);
         const h = await kerja("kenali", { file, longgar: Boolean(S.pesanan) });
         if (S.pesanan) h.model = h.model.flatMap((m) => m.geo.length > 1 ? m.geo.map((g) => ({ ...m, nama: g.id.replace(/^geometry\./, ""), geo: [g] })) : [m]);
+        // folder proyek berisi .bbmodel dan hasil ekspornya: itu model yang sama, jadi cukup hasil ekspornya
+        if (S.pesanan) { const bb = (m) => /\.bbmodel$/i.test(m.nama), jadi = h.model.filter((m) => !bb(m)); h.model = h.model.filter((m) => !bb(m) || !jadi.some((x) => x.geo[0].id.toLowerCase() === m.geo[0].id.toLowerCase() || batang(x.nama) === batang(m.nama))); }
         if (h.addon) { S.addon = h.addon; S.hasil = null; S.belumUnduh = false; for (const b of S.barang) { b.terpasang = null; segarkanLabel(b); } }
         catatPaket(h);
         const lama = S.barang.length;
@@ -193,8 +195,15 @@ async function terima(file) {
         if (h.tekstur.length < 5) for (const t of h.tekstur) if (t.awas) kabar(`${t.nama}: ${t.awas.toLowerCase()}`);
         for (const m of h.model) await tambahModel(m);
         const sasaran = S.barang.slice(lama).length ? S.barang.slice(lama) : S.barang;
+        // namanya tidak nyambung: lihat tulang yang digerakkannya, paling sedikit separuhnya ada di model itu
+        const setulang = (a) => {
+            const t = [...new Set(a.anim.flatMap((x) => Object.keys(x.isi?.bones ?? {})).map((n) => n.toLowerCase()))]; if (!t.length) return null;
+            const n = sasaran.map((b) => { const ada = new Set(b.geo[b.pilihGeo].bones.map((x) => x.name.toLowerCase())); return [t.filter((x) => ada.has(x)).length / t.length, b]; }).sort((x, y) => y[0] - x[0]);
+            return n[0]?.[0] >= 0.5 && !(n[1]?.[0] === n[0][0]) ? n[0][1] : null;
+        };
         for (const a of h.anim) {
             const cocok = S.barang.length === 1 ? S.barang[0] : [...sasaran].sort((x, y) => mirip(y.berkas, a.nama) - mirip(x.berkas, a.nama))[0];
+            const tulang = S.barang.length > 1 && !(cocok && mirip(cocok.berkas, a.nama)) ? setulang(a) : null; if (tulang) { tambahAnim(tulang, a); continue; }
             if (cocok && (S.barang.length === 1 || mirip(cocok.berkas, a.nama))) tambahAnim(cocok, a); else if (kini() && !h.model.length) tambahAnim(kini(), a); else S.anim.push(a);
         }
         if (h.model.length) { S.aktif = lama; for (const a of S.anim.splice(0)) tambahAnim(kini(), a); }
@@ -591,7 +600,7 @@ addEventListener("beforeunload", (e) => { if (S.belumUnduh || !S.pesanan && S.ba
 if (typeof DecompressionStream === "undefined" || typeof OffscreenCanvas === "undefined" || !HTMLDialogElement) kabar("Browser ini terlalu lama untuk Sematin", "Perbarui browsernya, atau pakai Chrome, Edge, atau Firefox terbaru.");
 nyalakan();
 // ---------- lihat pesanan ----------
-const pesanan = buatPesanan({ S, $, el, ik, tombol, kerja, kabar, ribu, dariPaket, cariPartikel, lapisan: isiLapisan, rakit, isiPx, pilihan, jalurTexture, susunUlang, gambar, panggung: () => panggung, segar: () => { coba = "diam"; panggung?.main("diam"); S.tampil = null; S.pinjam = false; $("#pesan").replaceChildren(); gambar(); tulisGerakan(); perbarui(true); } });
+const pesanan = buatPesanan({ S, $, el, ik, tombol, kerja, kabar, ribu, dariPaket, cariPartikel, lapisan: isiLapisan, rakit, isiPx, pilihan, pilihanTexture, jalurTexture, susunUlang, gambar, panggung: () => panggung, segar: () => { coba = "diam"; panggung?.main("diam"); S.tampil = null; S.pinjam = false; $("#pesan").replaceChildren(); gambar(); tulisGerakan(); perbarui(true); } });
 const ikutAlamat = () => { if (location.hash === "#lihat") pesanan.buka(); else if (location.hash !== "#panduan") pesanan.tutup(); };
 addEventListener("hashchange", ikutAlamat);
 gambar(); tulisGerakan(); ikutAlamat();
