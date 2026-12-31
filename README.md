@@ -28,10 +28,13 @@ Semua file diproses di browser. Tidak ada server dan tidak ada yang diunggah. Ad
 
 ## Dipakai AI lewat MCP
 
-`mcp/sematin-mcp.mjs` membuat AI bisa melihat model buatannya sendiri. Ada dua alat, dan keduanya hanya membaca:
+`mcp/sematin-mcp.mjs` membuat AI paham cara kerja Sematin, bisa melihat model buatannya sendiri, dan bisa memasangnya ke addon.
 
+- **panduan** mengajarkan aturan model, animasi, `interaksi.json`, toko, dan server. Isinya diambil dari `panduan.html`, jadi selalu sama dengan webnya.
 - **periksa** menyebutkan isi file dan apa yang salah.
 - **lihat** mengirim gambar modelnya di badan player, dari beberapa arah atau sebagai urutan gerakan.
+- **isi_addon** menyebutkan versi, tier, harga, dan barang yang sudah ada di addon.
+- **pasang** memasang model ke addon dan menyimpannya sebagai file `.mcaddon` baru. Addon asli tidak diubah, dan file yang sudah ada tidak ditimpa.
 
 Yang dibutuhkan: seluruh isi repo ini, Node 18 ke atas, dan Chrome, Edge, Brave, atau Chromium. Tidak perlu `npm install`.
 

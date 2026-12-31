@@ -1,5 +1,5 @@
 // Mencari bagian zip pesanan yang tampilannya di sini tidak sama dengan di game, supaya tidak ada yang hilang diam-diam.
-import { telitiMolang } from "./molang.js?v=4e499840";
+import { telitiMolang } from "./molang.js?v=6b3975c8";
 
 const RUMUS = /\b(q|query|v|variable|c|context|t|temp|math)\./i, HITUNG = 3;
 const sebut = (x) => { const y = [...new Set(x)]; return y.slice(0, HITUNG).join(", ") + (y.length > HITUNG ? `, dan ${y.length - HITUNG} lagi` : ""); };

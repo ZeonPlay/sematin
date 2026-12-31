@@ -3,10 +3,12 @@
 // Tidak perlu npm install. Butuh Node 18 ke atas dan Chrome, Edge, Brave, atau Chromium.
 // Semuanya jalan di komputer ini. File model tidak dikirim ke mana pun selain ke AI yang memintanya.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { BAHAN, BAWAAN } from "../js/inti/tetapan.js";
+import { daftarTopik, isiPanduan, topikAda } from "./panduan.mjs";
 
 const SINI = dirname(fileURLToPath(import.meta.url)), HALAMAN = process.env.SEMATIN_HALAMAN || join(SINI, "..", "sematin-offline.html");
 const DIBACA = /\.(json|bbmodel|png|jpe?g|webp|tga|ogg|wav|mp3|m4a|fsb|zip|mcpack|mcaddon)$/i, LEWATI = /^(\.|node_modules$|__pycache__$)/, MAKS_FILE = 5000, MAKS_UKURAN = 256 * 1024 * 1024;
@@ -41,7 +43,7 @@ let browser = null, jam;
 const ambilBrowser = async () => { clearTimeout(jam); if (!browser || browser.usai) browser = await Browser.buka(); return browser; };
 
 /** Buka Sematin dengan file itu, jalankan kerja, lalu tutup tabnya. */
-async function denganHalaman(file, kerja) {
+async function denganHalaman(file, kerja, alamat = "#lihat") {
     if (!existsSync(HALAMAN)) throw new Salah(`sematin-offline.html tidak ketemu di ${HALAMAN}. Unduh seluruh isi repo Sematin, jangan hanya folder mcp.`);
     const b = await ambilBrowser(), { targetId } = await b.kirim("Target.createTarget", { url: "about:blank" }), { sessionId } = await b.kirim("Target.attachToTarget", { targetId, flatten: true }), galat = [];
     const k = (m, p) => b.kirim(m, p, sessionId), dengar = (m) => { if (m.sessionId !== sessionId) return; if (m.method === "Runtime.exceptionThrown") galat.push(m.params.exceptionDetails.exception?.description?.split("\n")[0] ?? m.params.exceptionDetails.text); };
@@ -49,7 +51,7 @@ async function denganHalaman(file, kerja) {
     b.dengar.add(dengar);
     try {
         await k("Runtime.enable"); await k("Page.enable"); const muat = new Promise((y) => { const f = (m) => { if (m.sessionId === sessionId && m.method === "Page.loadEventFired") { b.dengar.delete(f); y(); } }; b.dengar.add(f); });
-        await k("Page.navigate", { url: `${pathToFileURL(HALAMAN)}#lihat` }); await muat;
+        await k("Page.navigate", { url: `${pathToFileURL(HALAMAN)}${alamat}` }); await muat;
         await jalan(async () => { for (let i = 0; i < 200 && !window.sematin; i++) await new Promise((y) => setTimeout(y, 50)); if (!window.sematin) throw new Error("Halaman Sematin ini versi lama. Perbarui sematin-offline.html"); await window.sematin.siap; if (!window.panggung) throw new Error("Browser ini tidak bisa menampilkan 3D"); });
         const { result } = await k("Runtime.evaluate", { expression: "window.berkasMcp = Object.assign(document.createElement('input'), { type: 'file', multiple: true })" });
         await k("DOM.setFileInputFiles", { files: file.map((f) => f.jalur), objectId: result.objectId });
@@ -88,7 +90,7 @@ function tulisLaporan(l, pesan, galat) {
 }
 /** Dijalankan di dalam halaman. Tiap petak digambar tepat sesudah panggung menggambar. */
 async function potret({ dari, saat, efek, petak, sisi }) {
-    const l = window.sematin.laporan(), dipakai = l.model.find((m) => m.nama === l.dipilih)?.animasi.filter((x) => x.kapan === saat).map((x) => Number(x.panjang) || 0) ?? [];
+    const l = window.sematin.addon() ? null : window.sematin.laporan(), dipakai = l?.model.find((m) => m.nama === l.dipilih)?.animasi.filter((x) => x.kapan === saat).map((x) => Number(x.panjang) || 0) ?? [];
     const pg = window.panggung, k = document.querySelector("#kanvas"), w = window.sematin, tik = () => new Promise(requestAnimationFrame), jeda = async (n) => { for (let i = 0; i < n; i++) await tik(); };
     if (!document.querySelector("#gaya-mcp")) document.head.append(Object.assign(document.createElement("style"), { id: "gaya-mcp", textContent: "body > *:not(main), main > *:not(.panggung), .panggung > *:not(#kanvas) { display: none !important } main, .panggung { display: block !important; position: fixed !important; inset: 0 !important; width: 640px !important; height: 640px !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important }" }));
     await jeda(4); const adaTangan = [...pg.benda].some((b) => b.pegang), sudut = { depan: [0.42, 0.1], belakang: [Math.PI + 0.42, 0.1], kanan: [-Math.PI / 2, 0.1], kiri: [Math.PI / 2, 0.1], atas: [0.42, 1.1] };
@@ -109,7 +111,51 @@ async function potret({ dari, saat, efek, petak, sisi }) {
 const pilihan = (nilai, daftar, nama) => { if (nilai !== undefined && !daftar.includes(nilai)) throw new Salah(`${nama} "${nilai}" tidak ada. Pilih: ${daftar.join(", ")}`); return nilai; };
 const BERKAS = { type: "array", items: { type: "string" }, minItems: 1, description: "Letak lengkap file atau folder di komputer ini. Boleh satu folder berantakan, satu zip, .mcaddon, atau beberapa file lepas" };
 const MODEL = { type: "string", description: "Nama model yang dilihat, kalau file-nya berisi beberapa model" }, TEKSTUR = { type: "string", description: "Nama gambar yang dipakai, kalau pilihan otomatisnya salah" };
+const letak = (x) => resolve(String(x).replace(/^~(?=$|[\\/])/, homedir()));
+const ADDON = { type: "string", description: "Letak lengkap cosmetic_laughtale.mcaddon yang terbaru. File ini hanya dibaca" };
+const TIGA = (description) => ({ type: "array", items: { type: "number" }, minItems: 3, maxItems: 3, description });
+function kumpulkanAddon(x) { const p = letak(x ?? ""); if (!x || !/\.(mcaddon|mcpack|zip)$/i.test(p) || !existsSync(p) || !statSync(p).isFile()) throw new Salah(`Isi addon dengan letak file .mcaddon. Tidak ada di ${x || "(kosong)"}`); return { jalur: p, nama: basename(p) }; }
+const butuhAddon = async (jalan) => { if (!await jalan(() => Boolean(window.sematin.addon()))) throw new Salah(["Addon itu tidak bisa dibaca sebagai Cosmetic Laughtale", ...await jalan(() => window.sematin.pesan())].join(". ")); };
+const versi = (v) => Array.isArray(v) ? v.join(".") : v;
 const ALAT = {
+    panduan: {
+        description: `Baca cara kerja Sematin dan aturan membuat model Minecraft Bedrock yang cocok dengannya. Panggil ini SEBELUM membuat model, animasi, atau interaksi.json, dan sebelum memasang ke toko atau server. Mulai dari topik mulai. Topik: ${daftarTopik()}.`,
+        inputSchema: { type: "object", properties: { topik: { type: "array", items: { type: "string", enum: topikAda() }, minItems: 1, description: "Satu topik atau lebih. Bawaan: mulai" } }, additionalProperties: false }, tanpaBerkas: true,
+        jalan: async (o) => { const t = o.topik?.length ? [...new Set([o.topik].flat())] : ["mulai"]; for (const x of t) pilihan(x, topikAda(), "Topik"); return [{ type: "text", text: `${isiPanduan(t)}\n\nTopik lain: ${topikAda().filter((x) => !t.includes(x)).join(", ") || "sudah semua"}` }]; },
+    },
+    isi_addon: {
+        description: "Lihat isi addon Cosmetic Laughtale: versi, tier dan harga yang biasa dipakai, tempat pakai, dan semua barang yang sudah ada. Pakai sebelum pasang, supaya nama tidak bentrok dan harganya sejalan. Hanya membaca.",
+        inputSchema: { type: "object", properties: { addon: ADDON }, required: ["addon"], additionalProperties: false }, tanpaBerkas: true,
+        jalan: (o) => denganHalaman([kumpulkanAddon(o.addon)], async (jalan) => {
+            await butuhAddon(jalan); const a = await jalan(() => window.sematin.addon());
+            return [{ type: "text", text: [`# ${a.nama || "Addon"}`, `Versi BP ${versi(a.versi.bp)}, RP ${versi(a.versi.rp)}. ${a.barang.length} barang.`, `Tempat pakai: ${a.slot.join(", ")}`, "", "## Harga yang biasa dipakai tiap tier", ...Object.entries(a.harga).map(([t, [h, m]]) => `- ${t}: ${m === "gratis" ? "gratis" : `${h} ${m}`}`), "", "## Barang", "| id | Nama | Tempat | Tier | Harga | Dibuat di Sematin |", "|---|---|---|---|---|---|", ...a.barang.map((b) => `| ${b.id} | ${b.nama} | ${b.slot} | ${b.tier || b.koleksi || "event"} | ${b.mata === "gratis" ? "gratis" : `${b.harga} ${b.mata}`} | ${b.milikku ? "ya" : "tidak"} |`)].join("\n") }];
+        }, ""),
+    },
+    pasang: {
+        description: "Pasang satu model ke addon Cosmetic Laughtale dan simpan hasilnya sebagai file .mcaddon BARU. Addon asli tidak diubah dan file yang sudah ada tidak pernah ditimpa. Ikon toko dipotret otomatis, nomor versi dinaikkan, lalu hasilnya diperiksa. Pakai hanya kalau pemakai minta barangnya masuk toko, setelah periksa dan lihat beres. Tidak memasang ke dunia atau server.",
+        inputSchema: { type: "object", properties: {
+            berkas: BERKAS, addon: ADDON, simpan_ke: { type: "string", description: "Letak lengkap file .mcaddon baru yang akan dibuat. Foldernya harus sudah ada, file-nya belum boleh ada" },
+            nama: { type: "string", maxLength: 32, description: "Nama barang di toko" }, tier: { type: "string", description: "Id tier, lihat isi_addon. Bawaan: common" }, harga: { type: "integer", minimum: 1, description: "Bawaan: harga yang biasa dipakai tier itu" }, mata: { type: "string", enum: ["koin", "gem", "gratis"] },
+            keterangan: { type: "string", maxLength: 160, description: "Satu kalimat, tampil di toko" }, dijual: { type: "boolean", description: "Bawaan: true" },
+            tempat: { type: "string", enum: TEMPAT.filter((x) => x !== "tangan"), description: "Bawaan: ditebak dari model" }, geser: TIGA("Geseran tambahan dalam piksel: samping, naik, maju. Positif: ke kiri player, ke atas, ke depan"), ukuran: { type: "number", minimum: 10, maximum: 400, description: "Persen, bawaan 100" }, putar: TIGA("Derajat: miring depan, putar, miring samping"),
+            kapan: { type: "object", additionalProperties: { type: "string", enum: ["selalu", ...SAAT, "tidak"] }, description: "Kapan tiap animasi main. Bawaan: ditebak dari namanya" }, gerakan_tambahan: { type: "string", enum: BAWAAN.map((x) => x.id).filter(Boolean), description: "Gerakan siap pakai, tanpa membuat animasi" }, bahan: { type: "string", enum: BAHAN.map((x) => x.id) }, model: MODEL, tekstur: TEKSTUR,
+        }, required: ["berkas", "addon", "simpan_ke", "nama"], additionalProperties: false }, menulis: true,
+        jalan: (o, file) => {
+            const ke = letak(o.simpan_ke); if (!/\.mcaddon$/i.test(ke)) throw new Salah("simpan_ke harus berakhiran .mcaddon"); if (existsSync(ke)) throw new Salah(`${ke} sudah ada. Pakai nama lain, supaya tidak ada yang tertimpa`); if (!existsSync(dirname(ke))) throw new Salah(`Folder ${dirname(ke)} tidak ada`);
+            if (typeof o.nama !== "string" || !/[a-z0-9]/i.test(o.nama)) throw new Salah("nama perlu memuat huruf atau angka biasa"); if (file.some((f) => /\.(mcaddon|mcpack|zip)$/i.test(f.nama))) throw new Salah("berkas diisi file modelnya saja, bukan zip atau addon. Addon-nya di isian addon");
+            pilihan(o.tempat, TEMPAT.filter((x) => x !== "tangan"), "Tempat"); pilihan(o.mata, ["koin", "gem", "gratis"], "Mata uang"); pilihan(o.bahan, BAHAN.map((x) => x.id), "Bahan"); pilihan(o.gerakan_tambahan, BAWAAN.map((x) => x.id), "Gerakan tambahan"); for (const v of Object.values(o.kapan ?? {})) pilihan(v, ["selalu", ...SAAT, "tidak"], "Waktu");
+            for (const n of ["geser", "putar"]) if (o[n] && !(Array.isArray(o[n]) && o[n].length === 3 && o[n].every(Number.isFinite))) throw new Salah(`${n} berisi tiga angka`); for (const [n, m] of [["geser", 16], ["putar", 180]]) if (o[n]?.some((x) => Math.abs(x) > m)) throw new Salah(`${n} antara -${m} dan ${m}, sama dengan slider di web`); if (o.ukuran !== undefined && !(o.ukuran >= 10 && o.ukuran <= 400)) throw new Salah("ukuran antara 10 dan 400"); if (o.harga !== undefined && !(Number.isInteger(o.harga) && o.harga > 0)) throw new Salah("harga berupa angka bulat di atas 0");
+            const adaSaat = Object.entries(o.kapan ?? {}).map(([, k]) => k).find((k) => !["selalu", "tidak"].includes(k));
+            return denganHalaman([...file, kumpulkanAddon(o.addon)], async (jalan, galat) => {
+                await butuhAddon(jalan); const h = await jalan((x) => window.sematin.pasang(x), { model: o.model, tekstur: o.tekstur, tempat: o.tempat, geser: o.geser, putar: o.putar, ukuran: o.ukuran, bahan: o.bahan, bawaan: o.gerakan_tambahan, kapan: o.kapan, nama: o.nama.trim(), keterangan: o.keterangan, dijual: o.dijual, tier: o.tier, harga: o.harga, mata: o.mata }).catch(async (e) => { throw new Salah([e.message, ...await jalan(() => window.sematin.pesan())].join(". ")); });
+                const buruk = h.cek.filter((c) => !c.ok); if (buruk.length) throw new Salah(`Tidak disimpan, karena hasilnya belum aman: ${buruk.map((c) => `${c.nama}${c.ket ? ` (${c.ket})` : ""}`).join("; ")}`);
+                const data = await jalan(potret, { dari: ["depan", "belakang"], saat: adaSaat ?? "diam", petak: 1, sisi: 480 });
+                try { writeFileSync(ke, Buffer.from(h.isi, "base64"), { flag: "wx" }); } catch (e) { throw new Salah(`Gagal menyimpan ke ${ke}: ${e.message}`); }
+                const d = h.label, anim = Object.entries(h.kapan).map(([n, k]) => `${n.replace(/^animation\./, "")} = ${k}`);
+                return [{ type: "image", data, mimeType: "image/jpeg" }, { type: "text", text: [`${d.nama} (${h.id}) terpasang di ${h.tempat}, tier ${d.tier}, ${d.mata === "gratis" ? "gratis" : `${d.harga} ${d.mata}`}${d.dijual ? "" : ", tidak dijual"}.`, `File baru: ${ke}`, `Versi BP ${versi(h.versi.bp)}, RP ${versi(h.versi.rp)}. ${h.cek.length} dari ${h.cek.length} pemeriksaan lolos.`, anim.length ? `Animasi: ${anim.join(", ")}` : "Tanpa animasi", ...[...new Set([...h.catatan, ...galat])].map((x) => `- ${x}`), "Belum dicoba di Minecraft. Minta pemiliknya membuka file itu di dunia uji, lalu ketik /cosmetic."].join("\n") }];
+            }, "");
+        },
+    },
     periksa: {
         description: "Periksa file model Minecraft Bedrock (geometry atau bbmodel, texture, animasi, partikel, suara, attachable) dan sebutkan apa yang salah: gambar tidak terpasang, tulang animasi yang tidak ada di model, UV keluar, partikel tanpa gambar atau locator, rumus rusak. Hanya membaca, tidak mengubah file. Pakai setelah membuat atau mengubah model.",
         inputSchema: { type: "object", properties: { berkas: BERKAS }, required: ["berkas"], additionalProperties: false },
@@ -136,20 +182,27 @@ const ALAT = {
 };
 
 // ---------- MCP lewat stdin dan stdout ----------
+const PEMBUKA = `Sematin membantu membuat kosmetik Minecraft Bedrock untuk addon Cosmetic Laughtale: melihat model di badan player tanpa membuka game, memeriksa file-nya, dan memasangnya ke toko.
+Urutan kerja: panduan (topik mulai, lalu model atau animasi) sebelum membuat file; periksa; lihat dari beberapa arah dan nilai gambarnya; betulkan sampai benar; baru laporkan. Kalau diminta masuk toko: isi_addon, lalu pasang.
+Yang sering salah: depan player adalah z negatif dan sisi kanannya x negatif; kepala mulai dari y 24 sampai 32; nama tulang di animasi harus sama dengan di model; model, gambar, dan animasi diberi nama yang sama.
+pasang membuat file addon baru dan tidak menyentuh yang asli. Tier dan harga keputusan pemiliknya. Manekin ini tiruan, jadi hasil akhirnya tetap dicoba di Minecraft.
+Topik panduan: ${topikAda().join(", ")}.`;
 const tulis = (x) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...x })}\n`);
 let antre = Promise.resolve();
-async function panggil({ name, arguments: o = {} }) {
+async function panggil({ name, arguments: isian }) {
+    // sebagian AI menulis satu nilai tanpa kurung siku, atau mengirim null untuk yang kosong
+    const o = Object.fromEntries(Object.entries(isian ?? {}).filter(([, v]) => v !== null)); for (const n of ["berkas", "dari", "topik"]) if (typeof o[n] === "string") o[n] = [o[n]]; if (typeof o.nama === "number") o.nama = String(o.nama);
     const a = Object.hasOwn(ALAT, name) ? ALAT[name] : null; if (!a) throw Object.assign(new Error(`Alat ${name} tidak ada`), { code: -32602 });
     let habis; const batas = new Promise((_, t) => { habis = setTimeout(() => { browser?.tutup(); t(new Salah("Terlalu lama, jadi dihentikan. Coba folder yang lebih kecil atau urutan yang lebih pendek.")); }, 90000); });
-    try { const asing = Object.keys(o).filter((k) => !(k in a.inputSchema.properties)); if (asing.length) throw new Salah(`Isian tidak dikenal: ${asing.join(", ")}`); if (!Array.isArray(o.berkas) || !o.berkas.length) throw new Salah("Isi berkas dengan letak file atau folder modelnya"); return { content: await Promise.race([a.jalan(o, kumpulkan(o.berkas)), batas]) }; }
+    try { const asing = Object.keys(o).filter((k) => !(k in a.inputSchema.properties)); if (asing.length) throw new Salah(`Isian tidak dikenal: ${asing.join(", ")}`); if (a.tanpaBerkas) return { content: await Promise.race([a.jalan(o), batas]) }; if (!Array.isArray(o.berkas) || !o.berkas.length) throw new Salah("Isi berkas dengan letak file atau folder modelnya"); return { content: await Promise.race([a.jalan(o, kumpulkan(o.berkas)), batas]) }; }
     catch (e) { if (!(e instanceof Salah)) console.error(e); return { content: [{ type: "text", text: e.message }], isError: true }; } finally { clearTimeout(habis); }
 }
 async function terima(m) {
     if (m.id === undefined || m.method === undefined) return;
     try {
-        if (m.method === "initialize") return tulis({ id: m.id, result: { protocolVersion: ["2024-11-05", "2025-03-26", "2025-06-18"].includes(m.params?.protocolVersion) ? m.params.protocolVersion : "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sematin", version: "1.0.0" }, instructions: "Sematin menampilkan model Minecraft Bedrock di badan player tanpa membuka game. Setelah membuat atau mengubah model, pakai periksa lalu lihat, betulkan yang salah, dan baru laporkan hasilnya." } });
+        if (m.method === "initialize") return tulis({ id: m.id, result: { protocolVersion: ["2024-11-05", "2025-03-26", "2025-06-18"].includes(m.params?.protocolVersion) ? m.params.protocolVersion : "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "sematin", version: "1.1.0" }, instructions: PEMBUKA } });
         if (m.method === "ping") return tulis({ id: m.id, result: {} });
-        if (m.method === "tools/list") return tulis({ id: m.id, result: { tools: Object.entries(ALAT).map(([name, a]) => ({ name, description: a.description, inputSchema: a.inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) } });
+        if (m.method === "tools/list") return tulis({ id: m.id, result: { tools: Object.entries(ALAT).map(([name, a]) => ({ name, description: a.description, inputSchema: a.inputSchema, annotations: { readOnlyHint: !a.menulis, ...(a.menulis ? { destructiveHint: false, idempotentHint: false } : {}), openWorldHint: false } })) } });
         if (m.method === "tools/call") { const h = antre.then(() => panggil(m.params ?? {})); antre = h.catch(() => {}); return tulis({ id: m.id, result: await h }); }
         tulis({ id: m.id, error: { code: -32601, message: `${m.method} tidak dikenal` } });
     } catch (e) { tulis({ id: m.id, error: { code: e.code ?? -32603, message: e.message } }); }
