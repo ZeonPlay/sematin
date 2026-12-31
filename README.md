@@ -4,6 +4,8 @@ Memasang model Blockbench ke badan player di addon Cosmetic Laughtale, langsung 
 
 **Buka: https://zeonplay.github.io/sematin/** ([panduan](https://zeonplay.github.io/sematin/panduan.html))
 
+Masukkan folder resource pack lengkap untuk melihat barang yang sudah jadi: rumus di file player, animation controller, gambar bergerak, dan partikelnya ikut dimainkan di manekin.
+
 Masukkan `.geo.json` (atau `.bbmodel`), `.png`, `.animation.json`, dan `cosmetic_laughtale.mcaddon`. Pilih dipakai di mana, kapan animasinya main, nama, dan harganya. Hasilnya `.mcaddon` yang siap dibuka di Minecraft.
 
 **Tanpa internet:** buka webnya sekali, setelah itu alamat yang sama bisa dibuka tanpa internet. Atau unduh repo ini (Code, Download ZIP) dan klik dua kali `sematin-offline.html`. Semua script, font, dan ikon ada di repo ini, tidak ada yang diambil dari situs lain.

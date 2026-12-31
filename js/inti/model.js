@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=ce34258d";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=ce34258d";
+import { Galat, bulat, jadiId } from "./json.js?v=98f8c1f4";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=98f8c1f4";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -54,6 +54,7 @@ function rapiGeo(id, tw, th, bones) {
         if (!b.neverRender) t.cubes = (b.cubes ?? []).filter((c) => c && c.size).map((c) => rapiKubus(c, b));
         if (b.poly_mesh?.positions) t.poly_mesh = b.poly_mesh;
         if (b.texture_meshes) t.jalaTexture = true;
+        if (b.locators && Object.keys(b.locators).length) t.lokator = Object.fromEntries(Object.entries(b.locators).map(([k, v]) => [k, v3(Array.isArray(v) ? v : v?.offset)]));
         out.push(t);
     }
     // induk yang hilang atau berputar dilepas
@@ -308,7 +309,7 @@ export function cocokTekstur(berkas, geo, t) {
  * Hasilkan geometry, animasi, dan controller siap pakai.
  * @param {ReturnType<typeof rapiGeo>} geo
  * @param {{nama:string,isi:any}[]} anim
- * @param {{id:string,tempat:string,mode?:"sesuai"|"satu",tulang?:string,geser?:number[],skala?:number,putar?:number[],bawaan?:string,kapan?:Record<string,string>}} o
+ * @param {{id:string,tempat:string,mode?:"sesuai"|"satu",tulang?:string,geser?:number[],skala?:number,putar?:number[],bawaan?:string,kapan?:Record<string,string>,gerakkan?:string[]}} o gerakkan: tulang yang tetap disimpan untuk pratinjau
  */
 export function susun(geo, anim, o) {
     const catatan = [], awas = (teks) => catatan.push({ jenis: "awas", teks }), info = (teks) => catatan.push({ jenis: "catatan", teks });
@@ -319,7 +320,7 @@ export function susun(geo, anim, o) {
     if (asal.some((b) => b.jalaTexture)) awas("Bagian texture mesh dilewati karena tidak bisa dipakai di badan player.");
     const peta = new Map(asal.map((b) => [b.name, b])), kecil = new Map(asal.map((b) => [b.name.toLowerCase(), b]));
     const dipakai = anim.map((a) => ({ ...a, kapan: KAPAN.find((k) => k.id === (o.kapan?.[a.nama] ?? "selalu")) ?? KAPAN[0] })).filter((a) => a.kapan.lapis);
-    const digerakkan = new Set(dipakai.flatMap((a) => Object.keys(a.isi.bones ?? {}).map((n) => n.toLowerCase())));
+    const digerakkan = new Set([...o.gerakkan ?? [], ...dipakai.flatMap((a) => Object.keys(a.isi.bones ?? {}).map((n) => n.toLowerCase()))]);
 
     // tulang acuan player dilepas dari induknya; selebihnya mempertahankan susunan asli
     const jangkar = (b) => sesuai ? jangkarDari(b.name) : undefined;
@@ -467,6 +468,13 @@ export function susun(geo, anim, o) {
         kontrol[`controller.animation.${NS}.${id}.reaksi`] = { initial_state: "siap", states: st };
     }
 
+    // titik partikel: di tulang barangnya, di badan player, atau di kaki kalau tulangnya tidak ada
+    const lokator = {};
+    for (const b of geo.bones) for (const [n, p] of Object.entries(b.lokator ?? {})) {
+        let x = b, t; while (x && !t) { t = nama.get(x.name.toLowerCase())?.[0]; const j = jangkarDari(x.name) ?? (BADAN[x.name] && x.name); if (!t && j) { lokator[n.toLowerCase()] = { badan: j, titik: p }; break; } if (!t) x = geo.bones.find((y) => y.name === x.parent); }
+        if (t) lokator[n.toLowerCase()] = { tulang: t, titik: pindah(p) };
+    }
+
     const k = batas(bones.map((b) => ({ rotation: [0, 0, 0], ...b, cubes: b.cubes ?? [] })));
     const lebar = Math.max(4, Math.ceil((2 * Math.max(...[0, 2].flatMap((i) => [Math.abs(k.min[i]), Math.abs(k.max[i])]))) / 16) + 2);
     const bawah = Math.min(0, k.min[1] / 16 - 0.5), tinggi = Math.max(2.5, k.max[1] / 16 + 0.5) - bawah;
@@ -482,7 +490,7 @@ export function susun(geo, anim, o) {
         animasi: { format_version: "1.8.0", animations: animasi },
         kontrol: Object.keys(kontrol).length ? { format_version: "1.10.0", animation_controllers: kontrol } : null,
         tetap, keadaan: Object.fromEntries(keadaan), reaksiKena: keadaan.has("kena"),
-        variabel: [...semuaVariabel], catatan, kotak: k, letakBarang: { pusat: c, geser, skala },
+        variabel: [...semuaVariabel], catatan, kotak: k, letakBarang: { pusat: c, geser, skala }, asal: Object.fromEntries(nama), lokator,
     };
 }
 

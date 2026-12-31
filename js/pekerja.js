@@ -1,10 +1,10 @@
 // Semua kerja berat berjalan di sini, supaya halaman tidak macet saat addonnya besar.
-import { Addon, periksa } from "./inti/addon.js?v=ce34258d";
-import { Galat, bacaJson } from "./inti/json.js?v=ce34258d";
-import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=ce34258d";
-import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=ce34258d";
+import { Addon, periksa } from "./inti/addon.js?v=98f8c1f4";
+import { Galat, bacaJson } from "./inti/json.js?v=98f8c1f4";
+import { letakOtomatis, muatAnim, muatBB, muatGeo, susun, telaah, uvKeluar } from "./inti/model.js?v=98f8c1f4";
+import { adalahPng, bacaPng, bertandaNyala } from "./inti/png.js?v=98f8c1f4";
 
-import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=ce34258d";
+import { cariTexture, petaIsi, petaPaket } from "./inti/cocok.js?v=98f8c1f4";
 
 /** Bentuk isi tiap texture, untuk mencari pasangan model. @type {Map<number, ReturnType<typeof petaIsi>>} */
 const isiTexture = new Map();
@@ -38,7 +38,9 @@ async function gambar(blob, nama, jalur = nama) {
 
 const aksi = {
     async kenali({ file }, lapor) {
-        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {};
+        const h = { model: [], tekstur: [], anim: [], lewat: [], addon: null, peta: {} }, deskripsi = [], rc = {}, kontrol = {}, partikel = {};
+        // model baru tetap bisa memakai rumus yang sudah ada di file player addon-nya
+        const rumusAddon = () => { const s = addon.entitas.scripts; h.rumus = { scripts: { initialize: s.initialize, pre_animation: s.pre_animation } }; };
         const paket = file.filter((f) => /\.(mcaddon|mcpack|mcworld)$/i.test(f.nama)), zip = file.filter((f) => /\.zip$/i.test(f.nama));
         // folder RP saja (tanpa daftar barang) dibaca sebagai kumpulan model, bukan sebagai addon
         const folder = file.some((f) => /(^|\/)manifest\.json$/i.test(f.nama)) && file.some((f) => /(^|\/)scripts\/daftar\.js$/i.test(f.nama));
@@ -47,7 +49,7 @@ const aksi = {
             const untukAddon = folder ? file : [...paket, ...zip];
             const baru = await Addon.buka(untukAddon, lapor);
             addon = baru; mundur = []; h.addon = keadaan();
-            if (folder) return h;
+            rumusAddon(); if (folder) return h;
             file = file.filter((f) => !untukAddon.includes(f));
         }
         let n = 0;
@@ -64,6 +66,8 @@ const aksi = {
                 const d = (j["minecraft:client_entity"] ?? j["minecraft:attachable"])?.description;
                 if (d) { deskripsi.push(d); continue; }
                 if (j.render_controllers) { Object.assign(rc, j.render_controllers); continue; }
+                if (j.particle_effect) { const x = j.particle_effect; if (x.description?.identifier) partikel[x.description.identifier] = x; if (deskripsi.length || dariFolder) continue; }
+                if (j.animation_controllers) Object.assign(kontrol, j.animation_controllers);
                 if (dariFolder && (j.animation_controllers || j.header || /(^|\/)(particles|texts|sounds|ui|materials|animation_controllers)\//i.test(f.nama) || /(item_texture|terrain_texture|blocks|sounds|languages|flipbook_textures)\.json$/i.test(nama))) continue;
                 if (/\.bbmodel$/i.test(nama) || j.meta?.model_format) {
                     const m = muatBB(j);
@@ -78,7 +82,7 @@ const aksi = {
                 else throw new Galat(`${nama} bukan model atau animasi Bedrock`, "Ekspor dari Blockbench dengan Export Bedrock Geometry.");
             } catch (e) { h.lewat.push({ nama, sebab: e instanceof Galat ? e.message : "tidak bisa dibaca", saran: e.saran ?? "" }); if (!(e instanceof Galat)) console.error(e); }
         }
-        h.peta = petaPaket(deskripsi, rc);
+        h.peta = petaPaket(deskripsi, rc); h.paket = { deskripsi, rc, kontrol, partikel };
         return h;
     },
     /** Cari texture dari letak UV, tanpa melihat nama. */

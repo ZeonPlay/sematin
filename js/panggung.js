@@ -1,8 +1,9 @@
 // Manekin 3D. Dimuat belakangan karena pustakanya paling berat.
-import * as T from "../pustaka/three.min.js?v=ce34258d";
-import { BADAN, KOTAK } from "./inti/tetapan.js?v=ce34258d";
-import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=ce34258d";
-import { nilai } from "./inti/molang.js?v=ce34258d";
+import * as T from "../pustaka/three.min.js?v=98f8c1f4";
+import { BADAN, KOTAK } from "./inti/tetapan.js?v=98f8c1f4";
+import { BLOK, KECEPATAN, LAMA_KENA, LAMA_PUKUL, Langkah, SIKLUS, lompat, pose } from "./inti/gerak.js?v=98f8c1f4";
+import { nilai } from "./inti/molang.js?v=98f8c1f4";
+import { Partikel } from "./inti/partikel.js?v=98f8c1f4";
 
 const R = Math.PI / 180;
 /** Sudut tiap sisi dilihat dari luar: kiri atas, kanan atas, kiri bawah, kanan bawah. 0 = from, 1 = to. */
@@ -103,7 +104,7 @@ export class Panggung {
             (b.parent ? this.tulang[b.parent] : this.badan).add(g); this.tulang[n] = g;
         }
         this.manekin();
-        this.item = null; this.keadaan = "diam"; this.waktu = 0; this.coba = 0; this.naik = 0; this.mundur = 1; this.langkah = new Langkah(); this.jam = {}; this.sudut = { x: 0.42, y: 0.1, jauh: 106 }; this.pusat = new T.Vector3(0, 15, 0);
+        this.partikel = new Partikel(); this.kelompok = new Map(); this.item = null; this.keadaan = "diam"; this.waktu = 0; this.coba = 0; this.naik = 0; this.mundur = 1; this.langkah = new Langkah(); this.jam = {}; this.sudut = { x: 0.42, y: 0.1, jauh: 106 }; this.pusat = new T.Vector3(0, 15, 0);
         this.#geser();
         new ResizeObserver(() => this.#ukur()).observe(kanvas.parentElement);
         this.#ukur();
@@ -184,23 +185,31 @@ export class Panggung {
         return t;
     }
 
-    /** @param {any} h hasil susun() @param {{w:number,h:number,px:Uint8Array}|null} gambar @param {string} bahan @param {boolean} bertanda hanya pixel ber-alpha rendah yang menyala */
-    pasang(h, gambar, bahan, bertanda) {
+    /**
+     * @param {any} h hasil susun() @param {{w:number,h:number,px:Uint8Array}|null} gambar @param {string} bahan @param {boolean} bertanda hanya pixel ber-alpha rendah yang menyala
+     * @param {{pemain:any, asli:boolean, lapisan:any[], cari:(jalur:string)=>any}|null} paket rumus dari resource pack-nya. asli: gerakan dan gambarnya juga dari sana
+     */
+    pasang(h, gambar, bahan, bertanda, paket = null) {
         const pertama = !this.item; this.lepas();
         if (!h) return;
         const g = h.geo["minecraft:geometry"][0], { texture_width: tw, texture_height: th } = g.description;
-        const mat = this.#bahan(gambar, bahan, bertanda);
-        const peta = {}, akar = [];
+        const mat = this.#bahan(gambar, bahan, bertanda), lapisan = paket?.asli && gambar && paket.lapisan?.length ? this.#lapisan(paket.lapisan) : null;
+        if (this.pemainLama !== paket?.pemain || this.asliLama !== paket?.asli) { paket?.pemain.ulang(); this.partikel.kosongkan(); this.pemainLama = paket?.pemain; this.asliLama = paket?.asli; }
+        const asal = {}; for (const [n, baru] of Object.entries(h.asal ?? {})) for (const x of baru) asal[x] = n;
+        const peta = {}, akar = [], jala = [];
         for (const b of g.bones) {
             if (BADAN[b.name]) continue;
             const a = (BADAN[b.parent] ?? g.bones.find((x) => x.name === b.parent)).pivot, w = new T.Group();
             w.rotation.order = "ZYX"; w.position.set(-(b.pivot[0] - a[0]), b.pivot[1] - a[1], b.pivot[2] - a[2]);
             w.userData = { awal: w.position.clone(), putar: b.rotation ?? [0, 0, 0], skala: 1 };
             if (BADAN[b.parent]) { w.userData.asal = { awal: w.position.clone(), pivot: b.pivot }; this.tulang[b.parent].add(w); akar.push(w); } else peta[b.parent].add(w);
-            if (b.cubes?.length) { const m = new T.Mesh(bentuk(b.cubes, b.pivot, tw, th), mat); m.castShadow = m.receiveShadow = Boolean(gambar); w.add(m); }
+            if (b.cubes?.length) {
+                const g = bentuk(b.cubes, b.pivot, tw, th), n = asal[b.name] ?? "";
+                for (const l of lapisan ?? [null]) { const x = l && this.#bahanLapis(l, n), m = new T.Mesh(g, x ?? mat); m.castShadow = Boolean(gambar) && !x?.transparent; m.receiveShadow = Boolean(gambar); if (l) jala.push({ m, l, aturan: l.tampak.filter(([p]) => p.test(n)).map((a) => a[1]) }); w.add(m); }
+            }
             peta[b.name] = w;
         }
-        this.item = { h, peta, akar, mat, id: g.description.identifier.split(".").pop() };
+        this.item = { h, peta, akar, mat, jala, lapisan, paket, asal, id: g.description.identifier.split(".").pop() };
         this.#gerak(0); this.#bingkai(h.kotak, pertama);
     }
     /**
@@ -243,6 +252,82 @@ export class Panggung {
         this.bahanLama = { px: gambar?.px, bahan, bertanda, mat };
         return mat;
     }
+    #lapisan(daftar) {
+        if (this.lapisLama?.daftar === daftar) return this.lapisLama.isi;
+        for (const l of this.lapisLama?.isi ?? []) { l.map.forEach((t) => t.dispose()); for (const m of l.mat.values()) m.dispose(); }
+        const isi = daftar.map((l) => ({ ...l, map: l.gambar.map((g) => this.#tekstur(g)), mat: new Map() }));
+        this.lapisLama = { daftar, isi }; return isi;
+    }
+    /** Bahan sebuah bagian menurut render controller-nya. Yang ditulis belakangan menang. */
+    #bahanLapis(l, tulang) {
+        const nama = l.paksa ?? l.bahan.filter(([p]) => p.test(tulang)).at(-1)?.[1] ?? "", bening = l.paksa ? l.paksa === "bening" : /blend|translucent|transparent|wind/.test(nama), nyala = l.paksa ? l.paksa === "nyala" : /emissive|glow/.test(nama), k = `${+bening}${+nyala}`;
+        if (!l.mat.has(k)) {
+            const m = new T.MeshStandardMaterial({ map: l.map[0], side: T.DoubleSide, roughness: 0.9, alphaTest: bening || nyala ? 0.01 : 0.5, transparent: bening, depthWrite: !bening });
+            if (nyala || l.terang) {
+                const tanda = nyala && !l.terang && (!l.paksa || l.tanda);
+                m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
+                float nyala = ${tanda ? "1.0 - diffuseColor.a" : "1.0"}; totalEmissiveRadiance += diffuseColor.rgb * nyala; diffuseColor.rgb *= 1.0 - nyala; ${bening ? "" : "diffuseColor.a = 1.0;"}`); };
+                m.customProgramCacheKey = () => `lapis${+tanda}${+bening}`;
+            }
+            l.mat.set(k, m);
+        }
+        return l.mat.get(k);
+    }
+    /** Bingkai texture, bagian yang tampil, dan kilau, dihitung tiap gambar. */
+    #rupaLapis(it, k) {
+        let ada = false;
+        for (const l of it.lapisan) {
+            l.hidup = Boolean(l.syarat(k)); ada ||= l.hidup; if (!l.hidup) continue;
+            const n = l.map.length, t = l.map[((Math.floor(l.nomor?.(k) ?? 0) % n) + n) % n];
+            if (l.uv) { t.offset.set(...l.uv.geser.map((f) => f(k))); t.repeat.set(...l.uv.skala.map((f) => f(k))); }
+            const c = l.kilau?.map((f) => f(k));
+            for (const m of l.mat.values()) { m.map = t; if (c) m.emissive.setRGB(c[0] * c[3], c[1] * c[3], c[2] * c[3]); }
+        }
+        for (const { m, l, aturan } of it.jala) m.visible = l.hidup && (aturan.length ? Boolean(aturan.at(-1)(k)) : true);
+        it.sembunyi = !ada;
+    }
+    #titik({ lokator }) {
+        const l = this.item?.h.lokator?.[lokator], g = l && (l.badan ? this.tulang[l.badan] : this.item.peta[l.tulang]);
+        if (!g) return this.badan.matrixWorld.clone();
+        const p = l.badan ? BADAN[l.badan].pivot : this.item.h.geo["minecraft:geometry"][0].bones.find((b) => b.name === l.tulang).pivot;
+        g.updateWorldMatrix(true, false);
+        return new T.Matrix4().makeTranslation(-(l.titik[0] - p[0]), l.titik[1] - p[1], l.titik[2] - p[2]).premultiply(g.matrixWorld);
+    }
+    /** Partikel digambar sebagai kumpulan persegi, satu kumpulan tiap texture. */
+    #gambarPartikel(d, q) {
+        const P = this.partikel, it = this.item; if (!P.pancar.length && !P.butir.length) { for (const x of this.kelompok.values()) x.visible = false; return; }
+        this.badan.updateMatrixWorld(true); const mundur = ["jalan", "lari", "terbang", "renang"].includes(this.keadaan) ? KECEPATAN[this.keadaan] : 0;
+        P.maju(d, q, (t) => this.#titik(t), mundur);
+        const isi = new Map(), kanan = new T.Vector3(), atas = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), o = new T.Vector3(), kini = new Map();
+        kanan.setFromMatrixColumn(this.kamera.matrixWorld, 0); atas.setFromMatrixColumn(this.kamera.matrixWorld, 1);
+        for (const b of P.butir) {
+            const g = it?.paket?.cari(b.p.gambar); if (!g?.px) continue;
+            const kunci = `${b.p.gambar}|${b.p.tambah ? "t" : b.p.padat ? "p" : "b"}`; let a = isi.get(kunci); if (!a) isi.set(kunci, a = { g, b, pos: [], uv: [], warna: [], idx: [] });
+            let m = b.asal; if (!m) { m = kini.get(b.p); if (!m) kini.set(b.p, m = this.#titik(b.p.tempat)); }
+            o.setFromMatrixPosition(m); X.setFromMatrixColumn(m, 0).normalize(); Y.setFromMatrixColumn(m, 1).normalize(); Z.setFromMatrixColumn(m, 2).normalize();
+            const p = b.pos.map((x, i) => (x + b.rel[i]) * BLOK); p[0] = -p[0];
+            if (b.p.berputar) o.addScaledVector(X, p[0]).addScaledVector(Y, p[1]).addScaledVector(Z, p[2]); else { o.x += p[0]; o.y += p[1]; o.z += p[2]; }
+            o.z += b.hanyut * BLOK;
+            const r = P.rupa(b, q), h = r.hadap, [e, f] = h === "emitter_transform_xy" ? [X, Y] : h === "emitter_transform_xz" ? [X, Z] : h === "emitter_transform_yz" ? [Z, Y] : [kanan, /_y$/.test(h) ? new T.Vector3(0, 1, 0) : atas];
+            const c = Math.cos(b.sudut * R), s = Math.sin(b.sudut * R), n = a.pos.length / 3, w = r.warna.map((x, i) => i < 3 ? Math.max(0, x) ** 2.2 : Math.min(1, Math.max(0, x)));
+            for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+                const x = u * r.lebar * BLOK, y = v * r.tinggi * BLOK, i = x * c - y * s, j = x * s + y * c;
+                a.pos.push(o.x + e.x * i + f.x * j, o.y + e.y * i + f.y * j, o.z + e.z * i + f.z * j); a.uv.push(r.uv[u < 0 ? 0 : 2], r.uv[v > 0 ? 1 : 3]); a.warna.push(...w);
+            }
+            a.idx.push(n, n + 2, n + 1, n + 2, n + 3, n + 1);
+        }
+        for (const [k, x] of this.kelompok) if (!isi.has(k)) x.visible = false;
+        for (const [k, a] of isi) {
+            let x = this.kelompok.get(k);
+            if (!x) {
+                const jenis = k.at(-1);
+                x = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map: this.#tekstur(a.g), vertexColors: true, transparent: jenis !== "p", alphaTest: jenis === "p" ? 0.5 : 0.004, depthWrite: jenis === "p", side: T.DoubleSide, fog: false, ...(jenis === "t" ? { blending: 2 } : {}) }));
+                x.frustumCulled = false; x.renderOrder = 2; this.layar.add(x); this.kelompok.set(k, x);
+            }
+            x.visible = true; x.geometry.dispose(); const g = x.geometry = new T.BufferGeometry();
+            g.setAttribute("position", new T.Float32BufferAttribute(a.pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(a.uv, 2)); g.setAttribute("color", new T.Float32BufferAttribute(a.warna, 4)); g.setIndex(a.idx);
+        }
+    }
     /** Mundurkan kamera secukupnya supaya barang besar tidak terpotong. */
     #bingkai(k, langsung) {
         const atas = Math.max(33, Math.min(90, k.max[1])), bawah = Math.min(-5, Math.max(-40, k.min[1])), lebar = Math.min(110, 2 * Math.max(9, ...[0, 2].flatMap((i) => [Math.abs(k.min[i]), Math.abs(k.max[i])])));
@@ -275,22 +360,33 @@ export class Panggung {
         this.naik = (dorong?.tinggi ?? 0) * BLOK;
         // tinggi badan terhadap alas, supaya yang tengkurap, duduk, dan tidur tidak tembus
         this.badan.position.set(0, { terbang: 14, renang: 10, naik: -10, tidur: 2 }[k] ?? this.naik, k === "tidur" ? -16 : 0);
-        for (const m of [...this.kulit.flatMap((x) => x.material), ...(this.item ? [this.item.mat] : [])]) { m.userData.warna ??= m.color.clone(); m.color.copy(m.userData.warna); if (kena) { m.color.g *= 0.35; m.color.b *= 0.35; } }
+        for (const m of [...this.kulit.flatMap((x) => x.material), ...(this.item ? [this.item.mat, ...(this.item.lapisan ?? []).flatMap((l) => [...l.mat.values()])] : [])]) { m.userData.warna ??= m.color.clone(); m.color.copy(m.userData.warna); if (kena) { m.color.g *= 0.35; m.color.b *= 0.35; } }
         const it = this.item;
         if (!it) return;
-        const { h, peta, id } = it, awal = `animation.aksesoris.${id}.`;
+        const laju = KECEPATAN[k] ?? 0;
+        const q = { anim_time: 0, life_time: t, delta_time: d, modified_move_speed: L.laju, ground_speed: laju, modified_distance_moved: L.jarak, is_on_ground: +(!["udara", "terbang", "renang"].includes(k)), is_sneaking: +(k === "jongkok"), is_sprinting: +(k === "lari"), is_gliding: +(k === "terbang"), is_swimming: +(k === "renang"), is_riding: +(k === "naik"), is_sleeping: +(k === "tidur"), is_in_water: +(k === "renang"), is_jumping: +(k === "udara"), vertical_speed: dorong?.laju ?? (k === "terbang" ? -1.8 : 0), health: 20, max_health: 20, is_alive: 1, time_of_day: 0.25, moon_phase: 0, distance_from_camera: 5, target_x_rotation: k === "terbang" ? 10 : 0, head_x_rotation: () => k === "terbang" ? 10 : 0, body_y_rotation: 0, target_y_rotation: 0, position_delta: (i) => i === 2 ? -laju / 20 : 0 };
+        const { h, peta, id, paket } = it, v = paket?.pemain.v ?? (it.v ??= {}); v.attack_time = pukul; v.is_first_person = 0; if (!paket) v.tcos0 = Math.cos(L.jarak * 38.17 * R) * L.laju * 57.3;
+        const jalan = paket?.pemain.maju(d, q);
+        if (paket?.asli) {
+            for (const g of Object.values(peta)) { const s = g.userData.skala; g.userData.jumlah = { r: [...g.userData.putar], p: [0, 0, 0], s: [s, s, s] }; }
+            const skala = h.letakBarang?.skala ?? 1;
+            for (const [n, a] of jalan.pose) for (const x of h.asal[n] ?? []) { const j = peta[x]?.userData.jumlah; if (j) for (let i = 0; i < 3; i++) { j.r[i] += a.r[i]; j.p[i] += a.p[i] * skala; j.s[i] *= a.s[i]; } }
+            this.#terapkanPose(peta); if (it.lapisan) this.#rupaLapis(it, jalan.k);
+            for (const e of jalan.efek) this.partikel.nyalakan(e.isi, e, e.v);
+            this.q = q; return;
+        }
+        const awal = `animation.aksesoris.${id}.`;
         for (const g of Object.values(peta)) { const r = g.userData.putar; const k = g.userData.skala; g.userData.jumlah = { r: [...r], p: [0, 0, 0], s: [k, k, k] }; }
         const lapis = ["pukul", "kena"].includes(k) ? [k, ...(h.keadaan.diam ? ["diam"] : [])] : [h.keadaan[k] ? k : k === "lari" && h.keadaan.jalan ? "jalan" : "diam"];
         // animasi yang keadaannya sudah lewat diulang dari awal kalau masuk lagi
         const main = new Set([...h.tetap, ...lapis.flatMap((x) => h.keadaan[x] ?? [])]); for (const s of Object.keys(this.jam)) if (!main.has(s)) delete this.jam[s];
-        const laju = KECEPATAN[k] ?? 0;
+       
         for (const s of [...h.tetap, ...lapis.flatMap((x) => h.keadaan[x] ?? [])]) {
             if (s === "letak") continue;
             const a = h.animasi.animations[awal + s];
             const x = this.jam[s] = (this.jam[s] ?? 0) + d, p = a.animation_length;
             const w = a.loop === true ? p ? x % p : x : a.loop === false ? Math.min(x % SIKLUS, p) : Math.min(x, p ?? x);
-            const q = { anim_time: w, life_time: t, delta_time: d, modified_move_speed: L.laju, ground_speed: laju, modified_distance_moved: L.jarak, is_on_ground: +(k !== "udara"), is_sneaking: +(k === "jongkok"), is_sprinting: +(k === "lari"), is_gliding: +(k === "terbang"), is_swimming: +(k === "renang"), is_riding: +(k === "naik"), is_sleeping: +(k === "tidur"), is_in_water: +(k === "renang"), is_jumping: +(k === "udara"), vertical_speed: dorong?.laju ?? 0, health: 20, max_health: 20, is_alive: 1, time_of_day: 0.25, moon_phase: 0 };
-            const ctx = { q, v: (it.v ??= {}) }; ctx.v.attack_time = pukul; ctx.v.tcos0 = Math.cos(L.jarak * 38.17 * R) * L.laju * 57.3;
+            const ctx = { q: { ...q, anim_time: w }, v };
             if (a.loop === false && x % SIKLUS > p) continue;
             for (const [n, c] of Object.entries(a.bones)) {
                 const j = peta[n]?.userData.jumlah; if (!j) continue;
@@ -299,18 +395,23 @@ export class Panggung {
                 if (c.scale !== undefined) nilai(c.scale, w, ctx).forEach((z, i) => { j.s[i] *= z; });
             }
         }
+        this.#terapkanPose(peta); this.q = q;
+    }
+
+    #terapkanPose(peta) {
         for (const g of Object.values(peta)) { const { r, p, s } = g.userData.jumlah, a = g.userData.awal; g.rotation.set(-r[0] * R, -r[1] * R, r[2] * R); g.position.set(a.x - p[0], a.y + p[1], a.z + p[2]); g.scale.set(...s.map((x) => x || 1e-5)); }
     }
 
     #gambar(d) {
         this.#luncur(d);
-        this.#gerak(this.kurangi.matches && this.keadaan === "diam" ? 0 : d);
+        this.#gerak(this.kurangi.matches && this.keadaan === "diam" ? 0 : d); const tenang = this.kurangi.matches && this.keadaan === "diam";
         const luas = this.keadaan === "udara" ? 1.22 : ["terbang", "renang", "tidur"].includes(this.keadaan) ? 1.12 : 1; this.mundur += (luas - this.mundur) * (1 - Math.exp(-d * 8));
         this.#dekati(1 - Math.exp(-d * 10));
         const { x, y, jauh } = this.sudut, j = jauh * this.mundur * Math.max(1, 0.8 / this.kamera.aspect), atas = this.pusat.y + this.naik * 0.5;
         if (this.layar.fog) { this.layar.fog.near = j + 45; this.layar.fog.far = j + 225; }
         this.kamera.position.set(this.pusat.x - Math.sin(x) * Math.cos(y) * j, atas + Math.sin(y) * j, this.pusat.z - Math.cos(x) * Math.cos(y) * j);
-        this.kamera.lookAt(this.pusat.x, atas, this.pusat.z); this.r.render(this.layar, this.kamera);
+        this.kamera.lookAt(this.pusat.x, atas, this.pusat.z);
+        this.kamera.updateMatrixWorld(); this.#gambarPartikel(tenang ? 0 : d, this.q ?? {}); this.r.render(this.layar, this.kamera);
     }
 
     /** Potret barang tanpa badan untuk ikon menu, latar tembus pandang. @returns {Promise<Uint8Array>} */
@@ -318,7 +419,11 @@ export class Panggung {
         const it = this.item; if (!it) throw new Error("belum ada barang");
         if (this.letak) { this.letak = [...this.letakTuju]; this.#terapkan(); }
         const simpan = [this.keadaan, this.waktu, this.coba, this.langkah, { ...this.jam }];
-        this.keadaan = "diam"; this.waktu = 0; this.langkah = new Langkah(); this.jam = {}; this.#gerak(0);
+        const pemain = it.paket?.asli ? it.paket.pemain : null;
+        this.keadaan = pemain?.saat || "diam"; this.waktu = 0; this.langkah = new Langkah(); this.jam = {};
+        // barang dari resource pack sering muncul pelan-pelan dari ukuran nol, jadi ditunggu sampai diam
+        if (pemain) { pemain.ulang(); for (let i = 0; i < 80; i++) this.#gerak(0.05); this.partikel.kosongkan(); }
+        this.#gerak(0);
         const latar = this.layar.background, kabut = this.layar.fog, lihat = this.layar.children.filter((x) => x !== this.badan && !this.cahaya.includes(x));
         for (const x of [...lihat, ...this.kulit]) x.visible = false;
         this.layar.background = null; this.layar.fog = null; this.badan.updateMatrixWorld(true);
@@ -339,7 +444,7 @@ export class Panggung {
             for (let j = 0; j < kali; j++) for (let i = 0; i < kali; i++) { const o = ((n - 1 - (y * kali + j)) * n + x * kali + i) * 4, w = px[o + 3]; R0 += px[o] * w; G += px[o + 1] * w; B += px[o + 2] * w; A += w; }
             const o = (y * 64 + x) * 4; if (A) out.set([R0 / A, G / A, B / A, A / 16], o);
         }
-        const { tulisPng } = await import("./inti/png.js?v=ce34258d");
+        const { tulisPng } = await import("./inti/png.js?v=98f8c1f4");
         return tulisPng(64, 64, out);
     }
 }
