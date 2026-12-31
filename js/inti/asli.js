@@ -1,6 +1,6 @@
 // Memainkan barang persis seperti resource pack aslinya: rumus di file player, animation controller, render controller, dan pemicu partikel.
-import { molang, nilai, program } from "./molang.js?v=fbc6f94d";
-import { NS } from "./tetapan.js?v=fbc6f94d";
+import { molang, nilai, program } from "./molang.js?v=e7bf6013";
+import { NS } from "./tetapan.js?v=e7bf6013";
 
 const kecil = (o) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
 const larik = (x) => Array.isArray(x) ? x : x === undefined || x === null ? [] : [x];
@@ -67,7 +67,7 @@ export class Paket {
 class Pemain {
     constructor(paket, d, gambar) {
         this.paket = paket; this.d = d; this.gambar = gambar; this.prop = {}; this.saat = "";
-        this.bunyi = kecil(d.sound_effects); this.konteks = { item_slot: "main_hand", is_first_person: 0, owning_entity: 0, other: { q: { max_durability: 100, remaining_durability: 100 }, v: {} } }; const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
+        this.bunyi = kecil(d.sound_effects); this.konteks = { item_slot: d.slotPakai ?? "main_hand", is_first_person: 0, owning_entity: 0, other: { q: { max_durability: 100, remaining_durability: 100 }, v: {} } }; const s = d.scripts ?? {}, singkat = kecil(d.animations), lama = larik(d.animation_controllers).map(bersyarat);
         this.awal = program(larik(s.initialize).join(" ")); this.tiap = program(larik(s.pre_animation).join(" "));
         this.nama = (n) => { const id = singkat[n.toLowerCase()] ?? n, a = paket.anim.get(id); if (a) return { a }; const c = paket.kontrol[id]; return c ? { c, id } : null; };
         this.daftar = [...larik(s.animate).map(bersyarat), ...lama].map(([n, syarat]) => ({ n, syarat: molang(syarat), ...this.nama(n) })).filter((x) => x.a || x.c);

@@ -1,6 +1,6 @@
 // Zip tanpa pustaka. File besar tidak dimuat ke memori: hanya daftar isinya yang dibaca,
 // dan isi yang tidak diubah disalin mentah saat disimpan kembali.
-import { Galat } from "./json.js?v=fbc6f94d";
+import { Galat } from "./json.js?v=e7bf6013";
 
 const EOCD = 0x06054b50, PUSAT = 0x02014b50, LOKAL = 0x04034b50;
 const MAKS_ENTRI = 200_000;

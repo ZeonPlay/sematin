@@ -1,6 +1,6 @@
 // Membaca geometry (lama, baru, .bbmodel) dan menyusunnya supaya menempel di badan player.
-import { Galat, bulat, jadiId } from "./json.js?v=fbc6f94d";
-import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=fbc6f94d";
+import { Galat, bulat, jadiId } from "./json.js?v=e7bf6013";
+import { BADAN, BAWAAN, JANGKAR, KAPAN, KOTAK, NAMA_TULANG, NS, TEMPAT } from "./tetapan.js?v=e7bf6013";
 
 const SISI = ["north", "east", "south", "west", "up", "down"];
 export const TINGGI = "query.get_root_locator_offset('armor_offset.default_neck', 1)";
@@ -181,7 +181,7 @@ export function batas(bones, saring = () => true) {
 
 const dekat = (a, b, e = 0.3) => a.every((x, i) => Math.abs(x - b[i]) <= e);
 /** Buang badan player yang ikut terekspor sebagai acuan. */
-function buangAcuan(bones, utuh = false) {
+export function buangAcuan(bones, utuh = false) {
     if (utuh) return { bones, dibuang: 0 };
     const cocok = new Map();
     for (const b of bones) for (const c of b.cubes) {
@@ -235,7 +235,9 @@ export function letakOtomatis(geo, tempatId, paksa = false) {
     const p = titikTempel(k, t), d = t.sasaran.map((x, i) => x - p[i]);
     if (tempatId === "kaki" && k.min[0] < -3 && k.max[0] > 3) d[0] = -(k.min[0] + k.max[0]) / 2;
     const longgar = { melayang: 20, lingkaran: 14 }[tempatId] ?? 9;
-    if (!paksa && d.every((x) => Math.abs(x) <= longgar)) return [0, 0, 0];
+    // model yang seluruhnya terkubur di dalam badan atau kepala jelas belum diletakkan, walaupun dekat
+    const muat = (x, z, y0, y1) => k.min[0] >= -x && k.max[0] <= x && k.min[2] >= -z && k.max[2] <= z && k.min[1] >= y0 && k.max[1] <= y1, terkubur = muat(4, 2, 0, 24) || muat(4, 4, 24, 32);
+    if (!paksa && !terkubur && d.every((x) => Math.abs(x) <= longgar)) return [0, 0, 0];
     return d.map((x) => Math.round(x * 4) / 4);
 }
 
