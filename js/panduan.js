@@ -1,17 +1,17 @@
 // Panduan yang bisa dicoba. Isinya tetap ada di panduan.html dan terbaca tanpa script; di sini hanya dihidupkan: langkah dibuka satu per satu, dan manekin memperagakan.
-import { BADAN, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=6b3975c8";
-import { bacaJson } from "./inti/json.js?v=6b3975c8";
-import { letakOtomatis, mirip, muatAnim, muatGeo, susun, tebakKapan } from "./inti/model.js?v=6b3975c8";
-import { bacaPng } from "./inti/png.js?v=6b3975c8";
-import { bacaInteraksi, jangkauan } from "./inti/pameran.js?v=6b3975c8";
-import { Suara } from "./inti/suara.js?v=6b3975c8";
-import { adaTiruan } from "./inti/tiruan.js?v=6b3975c8";
+import { BADAN, KAPAN, NAMA_TULANG, TEMPAT } from "./inti/tetapan.js?v=920cbe04";
+import { bacaJson } from "./inti/json.js?v=920cbe04";
+import { letakOtomatis, mirip, muatAnim, muatGeo, susun, tebakKapan } from "./inti/model.js?v=920cbe04";
+import { bacaPng } from "./inti/png.js?v=920cbe04";
+import { bacaInteraksi, jangkauan } from "./inti/pameran.js?v=920cbe04";
+import { Suara } from "./inti/suara.js?v=920cbe04";
+import { adaTiruan } from "./inti/tiruan.js?v=920cbe04";
 
 const akar = document.querySelector("main.panduan"), $ = (s) => akar.querySelector(s), $$ = (s) => [...akar.querySelectorAll(s)];
 const SATU = globalThis.SEMATIN_SATU;
 /** @param {string} t @param {Record<string,any>} p @param {...any} isi */
 function el(t, p = {}, ...isi) { const e = document.createElement(t); for (const [k, v] of Object.entries(p)) if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k in e && !k.includes("-")) e[k] = v; else e.setAttribute(k, v); e.append(...isi); return e; }
-function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=6b3975c8#${n}`); s.append(u); return s; }
+function ik(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ik"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", SATU ? `#ik-${n}` : `ikon.svg?v=920cbe04#${n}`); s.append(u); return s; }
 async function berkas(n) {
     if (SATU) return Uint8Array.from(atob(SATU.berkas[n]), (c) => c.charCodeAt(0));
     const r = await fetch(`berkas/${n}`); if (!r.ok) throw new Error(n); return new Uint8Array(await r.arrayBuffer());
@@ -58,7 +58,7 @@ async function siapkan() {
         const [g, a, p] = await Promise.all(["contoh.geo.json", "contoh.animation.json", "contoh.png"].map(berkas)), teks = (b) => new TextDecoder().decode(b), gambar = await bacaPng(p);
         contoh = { geo: muatGeo(JSON.parse(teks(g)))[0], anim: muatAnim(JSON.parse(teks(a))), gambar }; C.kapan = tebakKapan(contoh.anim); tulisSiaran();
         await document.fonts.load("600 32px Bricolage").catch(() => {});
-        const { Panggung } = await import("./panggung.js?v=6b3975c8"); panggung = new Panggung($("#kanvas-panduan"));
+        const { Panggung } = await import("./panggung.js?v=920cbe04"); panggung = new Panggung($("#kanvas-panduan"));
         panggung.cari = (j) => j === ES.serpih.jalur ? ES.serpih.gambar : null; panggung.partikel.daftar = () => null; panggung.onSuara = (n, s) => suara?.putar(n, s);
         $("#kanvas-panduan").classList.add("ada"); $("#siap-panduan").hidden = true; akar.dataset.siap = "1"; peragakan();
     } catch (e) { console.error(e); $("#siap-panduan").textContent = "Manekin 3D tidak bisa tampil di browser ini. Panduannya tetap bisa dibaca"; }
